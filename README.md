@@ -8,6 +8,8 @@ Mise En Place (French for "everything in its place") is intended as an open-sour
 
 **Last updated:** 2026-12-17
 
+**See [`design_docs/`](design_docs/) for detailed design specifications of each tab.**
+
 ---
 
 ## Table of Contents
@@ -21,6 +23,7 @@ Mise En Place (French for "everything in its place") is intended as an open-sour
   - [4.3 Freezer](#43-freezer)
   - [4.4 Planning](#44-planning)
   - [4.5 Shopping List](#45-shopping-list)
+  - [4.6 Nutrition](#46-nutrition)
 - [5. End-to-End Workflow](#5-end-to-end-workflow)
 - [6. Data Model Sketch](#6-data-model-sketch)
 - [7. Design Decisions (recommended defaults)](#7-design-decisions-recommended-defaults)
@@ -80,6 +83,8 @@ The web site has the following primary navigation tabs: **Recipes · Fridge · F
 
 ### 4.1 Recipes
 
+**Detailed design:** [Recipes tab](design_docs/recipes.md)
+
 - **Purpose:** the catalog of all recipes the user might want to prep. Everything else (plans, coverage math, shopping lists) is built from this catalog.
 - **Data tracked per recipe:**
   - title
@@ -87,6 +92,7 @@ The web site has the following primary navigation tabs: **Recipes · Fridge · F
   - region (where the recipe is from)
   - flavor profiles (tags, e.g., *spicy, umami, herby, rich*)
   - **full details (not shown in the list view):** ingredient list with amounts and units, steps/notes.
+  - **Macro capture:** per the simple add-recipe form (Q5), the user inputs `macros_per_portion` values (calories kcal, protein g, carbs g, fat g) for the base serving. Storage is per-portion so that scaling in plans is automatic: total macros = `macros_per_portion × requested_portions / base_servings`. AI-assisted macro calculation is deferred.
 - **View behavior:** the tab shows a card/list view with **only** title, short description, region, and flavor profiles — deliberately *not* the full recipe. Opening a recipe reveals the complete detail (ingredients/amounts/steps).
 - **Behaviors:**
   - browse all recipes; search/filter (by title, region, flavor profile).
@@ -94,6 +100,8 @@ The web site has the following primary navigation tabs: **Recipes · Fridge · F
   - full ingredient list is the authoritative source of amounts for the planning coverage math (see §4.4), so recipe ingredients use the same ingredient registry and units as the Fridge tab.
 
 ### 4.2 Fridge
+
+**Detailed design:** [Fridge tab](design_docs/fridge.md)
 
 - **Purpose:** the ingredient inventory — tracks **all raw ingredients** (not just refrigerated items: produce, meats, grains, oils, spices, etc.). Answers "what do I have on hand right now?" with amounts and unit conversion.
 - **Data tracked:** a simple list of ingredients, each with its **amount** (and unit). Conceptually these are stock rows: ingredient + amount + unit + location (the Fridge tab shows all `location: ingredient_stock` rows; see §6).
@@ -109,11 +117,15 @@ The web site has the following primary navigation tabs: **Recipes · Fridge · F
 
 ### 4.3 Freezer
 
+**Detailed design:** [Freezer tab](design_docs/food-freezer.md)
+
 - **Purpose:** tracks **prepped/cooked meal inventory** from meal prep — completed recipes that have been portioned and frozen. Distinct from the Fridge tab (raw ingredients only). Not for frozen raw ingredients.
 - **Data tracked:** a list of completed-recipe (meal-prep) items. Each frozen item records its **source recipe, amount/portions, and the date it was made (creation_date)**. Expiry dates are deferred; the user will perform physical tracking as needed.
 - **Behaviors:** list frozen items with source recipe and creation date; mark an item as consumed (removing it); optionally, confirming a completed recipe in the workflow could create a freezer entry automatically.
 
 ### 4.4 Planning
+
+**Detailed design:** [Planning tab](design_docs/planning.md)
 
 - **Purpose:** build a meal-prep plan for a prep window by selecting recipes, adjusting per-recipe portion counts, and see live whether the current pantry can cover it.
 - **View:** all recipes (or a searchable subset — search by title/region/flavor) presented with **check marks** and a per-recipe **portion count input** (default: 1× base serving).
@@ -129,6 +141,8 @@ The web site has the following primary navigation tabs: **Recipes · Fridge · F
 
 ### 4.5 Shopping List
 
+**Detailed design:** [Shopping List tab](design_docs/shopping-list.md)
+
 - **Purpose:** the list of items needed to build the active plan — everything short after the coverage check.
 - **Confirmed design:** the Shopping List tab always shows the list for the single active plan (D1). Simpler state, simpler mental model, and it matches the real workflow (one prep cycle at a time: plan → shop → cook → confirm). The data model (§6) already stores plans as separate objects, so the UI can gain multi-plan support later without rework.
 - **View:** every item needed to build the plan, with amount and unit (optionally noting which recipe(s) it serves). Flat list with extensible grouping architecture — the data model supports grouping; the UI layer (possibly React-style) will evolve to dial in grouping visuals later.
@@ -141,6 +155,17 @@ The web site has the following primary navigation tabs: **Recipes · Fridge · F
     - Recommended approach (D3): compute a recommended cut set (smallest number of recipes; ties broken toward recipes that consume the most of the missing ingredient), **show it to the user with an option to choose different recipes to cut** — user-chosen sets are accepted if they still leave the scaled plan fully coverable (D3 validation: the overriding recipe must not exceed its own ingredient caps). The cut recipes are removed from the active plan (and can be re-added later, e.g., into a future plan).
     - After a cut, the shopping list updates to match the trimmed plan.
   - **Confirming completed recipes (post-shopping):** once shopping is done, the user works through the plan and **confirms each recipe as completed** (cooked/prepped). Each confirmation **deducts that recipe's ingredient amounts from fridge stock** (merge logic; a row hits zero and is effectively consumed). Once all confirmed recipes of the plan are done, the plan is complete. (Future, §9: a confirmed recipe can also seed a freezer entry once the Freezer tab is implemented.)
+
+### 4.6 Nutrition
+
+**Detailed design:** [Nutrition tab](design_docs/nutrition.md)
+
+- **Purpose:** track what the user eats, monitor daily macro goals, and see how planned recipes contribute to nutrition — so pantry management doubles as a light food-log tool.
+- **FoodLog entry:** for each meal, the user logs a meal (tied to a Recipe from the catalog or a quick-add arbitrary entry). Each entry records `consumption_date`, `portions`, and `mealPlanItemId` (optional — null if not tied to a plan). The app computes `macros_consumed` from the recipe's per-serving macros × portions.
+- **MacroGoal:** stored in `UserPreferences`. The user sets daily targets for calories (kcal), protein (g), carbs (g), and fat (g).
+- **Daily nutrition summary:** for each logged meal, a running total of the day (protein, carbs, fat, calories) compared against daily goals with a simple percentage bar.
+- **Weekly nutrition tracking (P3 extension):** a week-strip view (Mon–Sun) showing per-day summaries; tapping a day expands to the Day Detail view (meal breakdown + daily totals vs goals). A "weekly check-in" reminder nudges the user to review the week and set goals for the next week.
+- **Inventory connection logic:** once a meal is logged from a planned recipe, the app tracks which planned-recipe meals were actually consumed and uses this to inform future plan suggestions (what the user actually eats vs. what was planned). This data feeds the AI preference-learning loop (§3).
 
 ---
 
@@ -162,6 +187,8 @@ The full user journey, numbered:
 
 ## 6. Data Model Sketch
 
+
+**Entity relationships and detailed field specs:** [Architecture](design_docs/architecture.md).  
 Conceptual entities only — **no schema, no storage technology, no ORM commitment** is made here.
 
 - **Ingredient** — the shared registry: canonical name, unit class (weight / volume / count), optional aliases (for matching), optional category (for list grouping), **substitutions** (list of substitute ingredient IDs — alternative ingredients that satisfy this ingredient in a recipe). Powers the Fridge add-drop-down, recipe ingredient references, and AI writes.
