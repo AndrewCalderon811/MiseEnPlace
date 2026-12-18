@@ -13,10 +13,10 @@ type MealPlan struct {
 
 // MealPlanItem links a recipe to a meal plan with requested servings.
 type MealPlanItem struct {
-	ID               string `json:"id"`
-	MealPlanID       string `json:"meal_plan_id"`
-	RecipeID         string `json:"recipe_id"`
-	RequestedPortions int    `json:"requested_portions"`
-	CreatedAt        time.Time `json:"created_at"`
-	UpdatedAt        time.Time `json:"updated_at"`
+	ID                string    `json:"id"`
+	MealPlanID        string    `json:"meal_plan_id"`
+	RecipeID          string    `json:"recipe_id"`
+	RequestedPortions int       `json:"requested_portions"`
+	CreatedAt         time.Time `json:"created_at"`
+	UpdatedAt         time.Time `json:"updated_at"`
 }

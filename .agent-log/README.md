@@ -90,3 +90,32 @@
 **Outcome:** All documentation updated to snake_case `mise_en_place`. MISE_API_TOKEN now optional for P2 scaffolding. .gitignore tightened.
 
 **Gaps:** MariaDB TLS verification (`?tls=disabled`) pending P2 scaffolding with actual Go connect test.
+
+## 2026-12-17 22:50 - Developer - sqlc v1.31.1 config fix, codegen + gofmt
+
+**Task:** Fix sqlc.yaml for sqlc v1.31.1 compatibility, run sqlc generate, fix gofmt across all Go files, resolve missing postgres dependencies.
+
+**Files changed/created:**
+- `sqlc.yaml` — rewritten from v2 (`version: "2"`, `sql:` blocks) to v1 (`version: "1"`, `packages:` list) with correct flat option fields (`emit_json_tags`, `json_tags_case_style`)
+- `sqlc_schema/combined.sql` — postgres-compatible DDL for all 13 tables; created because `sql/recipes.sql` uses PostgreSQL `RETURNING` syntax which the MySQL parser rejects
+- `internal/query/` — 12 newly generated Go files (models.go, querier.go, db.go, 8 query .sql.go files)
+- `pkg/models/` (7 files), `pkg/handlers/health.go` — gofmt formatting fixes
+- `go.mod`, `go.sum` — added `github.com/lib/pq` and `github.com/sqlc-dev/pqtype` (required by sqlc's postgres engine output)
+
+**Commands:**
+- `go run github.com/sqlc-dev/sqlc/cmd/sqlc@latest generate` → exit 0, 12 Go files generated (ok)
+- `gofmt -w .` → ok
+- `gofmt -d .` → 0 lines of diff (ok)
+- `go get github.com/lib/pq github.com/sqlc-dev/pqtype` → ok
+- `go vet ./...` → exit 0 (ok)
+- `go build ./...` → exit 0 (ok)
+- `go build ./cmd/mp` → exit 0 (ok)
+
+**Outcome:** sqlc v1.31.1 config is valid and successfully generates code. All Go files are gofmt-clean. The project builds, vets, and produces the binary cleanly. The RETURNING syntax in `sql/recipes.sql` requires postgresql engine (not available with mysql). The migration file stays as MariaDB syntax.
+
+**Gaps:**
+- `internal/query/*.sql.go` is gitignored (intentional — regenerated from sql/ queries on each build)
+- `sqlc_schema/combined.sql` duplicates the migration schema in postgres syntax
+- The sqlc codegen engine (postgresql) differs from the runtime database engine (MariaDB/mysql); runtime handlers will use the mysql driver.
+
+**Commit:** `c959791` (agent branch)
