@@ -44,3 +44,12 @@ Example for reference only:
   - **Answer:** Create a fresh init migration — the DB is empty so all tables are new.
   - **Status:** done
 -->
+
+- [ ] #T2 **MariaDB TLS connectivity gap** — CLI `mariadb` v15.2 can't connect to remote server (192.168.0.50:3306) due to TLS negotiation failure (`SSL is required, but the server does not support it`). Go driver should handle this via `tls=skip_verify` in DSN.
+  - **Asked by:** Orchestrator — 2026-12-17
+  - **Priority:** P1
+  - **Blocking task:** P2 scaffolding — first DB connect test before migrations
+  - **Context:** TCP port 3306 is OPEN (server reachable). Go driver `go-sql-driver/mysql` defaults to TLS with `skip_verify`, but unverified. The CLI client can't negotiate TLS with this MariaDB 11.x server.
+  - **Action:** During P2 scaffolding, the Developer must do a `go run` connection test with `tls=skip_verify` DSN. If it fails, escalate as P0.
+  - **Answer:** N/A — resolve during P2 scaffolding via Go driver test.
+  - **Status:** waiting

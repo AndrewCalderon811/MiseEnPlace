@@ -343,7 +343,7 @@ npx playwright test --grep recipe
 All test code uses the same `DB_CONNECT` environment variable that production uses. The variable contains the full MariaDB DSN:
 
 ```
-mysql://user:password@host:port/dbname
+user:password@tcp(host:port)/dbname?timeout=5s&tls=skip_verify
 ```
 
 The Tester must set this variable before running any test suite that hits the database.
@@ -360,7 +360,7 @@ mariadb -e "CREATE DATABASE IF NOT EXISTS mise_en_place_test;"
 The connection string for tests should point to this database:
 
 ```sh
-export DB_CONNECT="mysql://root:@localhost:3306/mise_en_place_test"
+export DB_CONNECT="root:@tcp(localhost:3306)/mise_en_place_test?timeout=5s&tls=skip_verify"
 ```
 
 ### 4.3 Seed Data Loading
@@ -767,7 +767,7 @@ The Tester's canonical command sequence for a full quality-gate run:
 git checkout agent
 
 # 1. Ensure DB_CONNECT env var
-export DB_CONNECT="mysql://root:@localhost:3306/mise_en_place_test"
+export DB_CONNECT="root:@tcp(localhost:3306)/mise_en_place_test?timeout=5s&tls=skip_verify"
 
 # 2. Verify MariaDB is reachable
 mariadb mise_en_place_test -e "SELECT 1" || echo "DB not reachable"
