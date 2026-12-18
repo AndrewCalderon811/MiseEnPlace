@@ -1,0 +1,39 @@
+# Environments & secrets — NEVER commit
+.env
+.env.local
+
+# Dependencies & build artifacts
+node_modules/
+vendor/
+/bin/
+/.tool-check/
+
+# Go
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+coverage*.txt
+coverage*.json
+coverage.out
+coverage.cov
+coverage.txt
+
+# Generated code (regenerated from sqlc)
+# internal/db/query.sql.go
+# internal/db/models.sql.go
+# internal/db/db.go
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS junk
+.DS_Store
+Thumbs.db
