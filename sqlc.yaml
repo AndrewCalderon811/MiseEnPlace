@@ -1,0 +1,15 @@
+version: "2"
+
+sql:
+  - name: "mise_en_place"
+    engine: mysql
+    schema: "migrations/001_init_all_tables.sql"
+    queries: "sql/"
+    gen:
+      sql:
+        mode: "struct"
+        package: "query"
+        out: "internal/query"
+        emit_interface: true
+        emit_prepared_queries: false
+        emit_json_tag_snake: true

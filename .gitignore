@@ -1,7 +1,7 @@
 # Environments & secrets — NEVER commit
 .env
 .env.local
-.env.example
+.env.template
 .env.*
 .secret
 .secret*
@@ -33,9 +33,7 @@ coverage.cov
 coverage.txt
 
 # Generated code (regenerated from sqlc)
-internal/db/query.sql.go
-internal/db/models.sql.go
-internal/db/db.go
+internal/query/*.sql.go
 
 # IDE
 .idea/
