@@ -7,35 +7,85 @@ package query
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 )
 
-const createRecipe = `-- name: CreateRecipe :one
+const createRecipe = `-- name: CreateRecipe :exec
 INSERT INTO recipe (title, short_description, region,
                     base_serving_count, macros_per_portion)
-VALUES ($1, $2, $3, $4, $5)
-RETURNING id, title, short_description, region,
-          flavor_profiles, macros_per_portion, base_serving_count,
-          created_at, updated_at
+VALUES (?, ?, ?, ?, ?)
 `
 
 type CreateRecipeParams struct {
 	Title            string          `json:"title"`
-	ShortDescription string          `json:"short_description"`
-	Region           string          `json:"region"`
+	ShortDescription sql.NullString  `json:"short_description"`
+	Region           sql.NullString  `json:"region"`
 	BaseServingCount int32           `json:"base_serving_count"`
 	MacrosPerPortion json.RawMessage `json:"macros_per_portion"`
 }
 
-// create_recipe inserts a new recipe and returns its ID.
-func (q *Queries) CreateRecipe(ctx context.Context, arg CreateRecipeParams) (Recipe, error) {
-	row := q.db.QueryRowContext(ctx, createRecipe,
+// create_recipe inserts a new recipe.
+func (q *Queries) CreateRecipe(ctx context.Context, arg CreateRecipeParams) error {
+	_, err := q.db.ExecContext(ctx, createRecipe,
 		arg.Title,
 		arg.ShortDescription,
 		arg.Region,
 		arg.BaseServingCount,
 		arg.MacrosPerPortion,
 	)
+	return err
+}
+
+const deleteRecipe = `-- name: DeleteRecipe :exec
+DELETE FROM recipe
+WHERE id = ?
+`
+
+// delete_recipe deletes a recipe by ID.
+func (q *Queries) DeleteRecipe(ctx context.Context, id uint32) error {
+	_, err := q.db.ExecContext(ctx, deleteRecipe, id)
+	return err
+}
+
+const getCreatedRecipe = `-- name: GetCreatedRecipe :one
+SELECT id, title, short_description, region,
+       flavor_profiles, macros_per_portion, base_serving_count,
+       created_at, updated_at
+FROM recipe
+WHERE id = ?
+`
+
+// created_recipe returns the recipe just inserted.
+func (q *Queries) GetCreatedRecipe(ctx context.Context, id uint32) (Recipe, error) {
+	row := q.db.QueryRowContext(ctx, getCreatedRecipe, id)
+	var i Recipe
+	err := row.Scan(
+		&i.ID,
+		&i.Title,
+		&i.ShortDescription,
+		&i.Region,
+		&i.FlavorProfiles,
+		&i.MacrosPerPortion,
+		&i.BaseServingCount,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getRecipeAfterUpdate = `-- name: GetRecipeAfterUpdate :one
+SELECT id, title, short_description, region,
+       flavor_profiles, macros_per_portion, base_serving_count,
+       created_at, updated_at
+FROM recipe
+WHERE id = ?
+LIMIT 1
+`
+
+// recipe_after_update returns the recipe after update.
+func (q *Queries) GetRecipeAfterUpdate(ctx context.Context, id uint32) (Recipe, error) {
+	row := q.db.QueryRowContext(ctx, getRecipeAfterUpdate, id)
 	var i Recipe
 	err := row.Scan(
 		&i.ID,
@@ -56,12 +106,12 @@ SELECT id, title, short_description, region,
        flavor_profiles, macros_per_portion, base_serving_count,
        created_at, updated_at
 FROM recipe
-WHERE id = $1
+WHERE id = ?
 LIMIT 1
 `
 
 // get_recipe_by_id returns a recipe by its primary key.
-func (q *Queries) GetRecipeByID(ctx context.Context, id int64) (Recipe, error) {
+func (q *Queries) GetRecipeByID(ctx context.Context, id uint32) (Recipe, error) {
 	row := q.db.QueryRowContext(ctx, getRecipeByID, id)
 	var i Recipe
 	err := row.Scan(
@@ -78,33 +128,72 @@ func (q *Queries) GetRecipeByID(ctx context.Context, id int64) (Recipe, error) {
 	return i, err
 }
 
-const updateRecipe = `-- name: UpdateRecipe :one
+const listRecipes = `-- name: ListRecipes :many
+SELECT id, title, short_description, region,
+       flavor_profiles, macros_per_portion, base_serving_count,
+       created_at, updated_at
+FROM recipe
+ORDER BY id
+`
+
+// list_recipes returns all recipes.
+func (q *Queries) ListRecipes(ctx context.Context) ([]Recipe, error) {
+	rows, err := q.db.QueryContext(ctx, listRecipes)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Recipe
+	for rows.Next() {
+		var i Recipe
+		if err := rows.Scan(
+			&i.ID,
+			&i.Title,
+			&i.ShortDescription,
+			&i.Region,
+			&i.FlavorProfiles,
+			&i.MacrosPerPortion,
+			&i.BaseServingCount,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const updateRecipe = `-- name: UpdateRecipe :exec
 UPDATE recipe
-SET title = COALESCE($1, title),
-    short_description = COALESCE($2, short_description),
-    region = COALESCE($3, region),
-    flavor_profiles = COALESCE($4, flavor_profiles),
-    macros_per_portion = COALESCE($5, macros_per_portion),
-    base_serving_count = COALESCE($6, base_serving_count)
-WHERE id = $7
-RETURNING id, title, short_description, region,
-          flavor_profiles, macros_per_portion, base_serving_count,
-          created_at, updated_at
+SET title = ?,
+    short_description = ?,
+    region = ?,
+    flavor_profiles = ?,
+    macros_per_portion = ?,
+    base_serving_count = ?
+WHERE id = ?
 `
 
 type UpdateRecipeParams struct {
 	Title            string          `json:"title"`
-	ShortDescription string          `json:"short_description"`
-	Region           string          `json:"region"`
+	ShortDescription sql.NullString  `json:"short_description"`
+	Region           sql.NullString  `json:"region"`
 	FlavorProfiles   json.RawMessage `json:"flavor_profiles"`
 	MacrosPerPortion json.RawMessage `json:"macros_per_portion"`
 	BaseServingCount int32           `json:"base_serving_count"`
-	ID               int64           `json:"id"`
+	ID               uint32          `json:"id"`
 }
 
 // update_recipe updates an existing recipe.
-func (q *Queries) UpdateRecipe(ctx context.Context, arg UpdateRecipeParams) (Recipe, error) {
-	row := q.db.QueryRowContext(ctx, updateRecipe,
+func (q *Queries) UpdateRecipe(ctx context.Context, arg UpdateRecipeParams) error {
+	_, err := q.db.ExecContext(ctx, updateRecipe,
 		arg.Title,
 		arg.ShortDescription,
 		arg.Region,
@@ -113,17 +202,5 @@ func (q *Queries) UpdateRecipe(ctx context.Context, arg UpdateRecipeParams) (Rec
 		arg.BaseServingCount,
 		arg.ID,
 	)
-	var i Recipe
-	err := row.Scan(
-		&i.ID,
-		&i.Title,
-		&i.ShortDescription,
-		&i.Region,
-		&i.FlavorProfiles,
-		&i.MacrosPerPortion,
-		&i.BaseServingCount,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-	)
-	return i, err
+	return err
 }

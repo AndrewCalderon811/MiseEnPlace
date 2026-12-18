@@ -7,17 +7,65 @@ package query
 
 import (
 	"context"
+	"encoding/json"
 )
+
+const createNutritionPreset = `-- name: CreateNutritionPreset :exec
+INSERT INTO nutrition_preset (preferred_type, daily_macro_goal)
+VALUES (?, ?)
+`
+
+type CreateNutritionPresetParams struct {
+	PreferredType  json.RawMessage `json:"preferred_type"`
+	DailyMacroGoal json.RawMessage `json:"daily_macro_goal"`
+}
+
+// create_nutrition_preset inserts a nutrition preset.
+func (q *Queries) CreateNutritionPreset(ctx context.Context, arg CreateNutritionPresetParams) error {
+	_, err := q.db.ExecContext(ctx, createNutritionPreset, arg.PreferredType, arg.DailyMacroGoal)
+	return err
+}
+
+const deleteNutritionPreset = `-- name: DeleteNutritionPreset :exec
+DELETE FROM nutrition_preset
+WHERE id = ?
+`
+
+// delete_nutrition_preset removes a preset.
+func (q *Queries) DeleteNutritionPreset(ctx context.Context, id uint32) error {
+	_, err := q.db.ExecContext(ctx, deleteNutritionPreset, id)
+	return err
+}
+
+const getCreatedNutritionPreset = `-- name: GetCreatedNutritionPreset :one
+SELECT id, preferred_type, daily_macro_goal, created_at, updated_at
+FROM nutrition_preset
+WHERE id = ?
+`
+
+// created_nutrition_preset returns the preset just inserted.
+func (q *Queries) GetCreatedNutritionPreset(ctx context.Context, id uint32) (NutritionPreset, error) {
+	row := q.db.QueryRowContext(ctx, getCreatedNutritionPreset, id)
+	var i NutritionPreset
+	err := row.Scan(
+		&i.ID,
+		&i.PreferredType,
+		&i.DailyMacroGoal,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
 
 const getNutritionPreset = `-- name: GetNutritionPreset :one
 SELECT id, preferred_type, daily_macro_goal, created_at, updated_at
 FROM nutrition_preset
-WHERE id = $1
+WHERE id = ?
 LIMIT 1
 `
 
 // get_nutrition_preset returns a preset by ID.
-func (q *Queries) GetNutritionPreset(ctx context.Context, id int32) (NutritionPreset, error) {
+func (q *Queries) GetNutritionPreset(ctx context.Context, id uint32) (NutritionPreset, error) {
 	row := q.db.QueryRowContext(ctx, getNutritionPreset, id)
 	var i NutritionPreset
 	err := row.Scan(
@@ -28,4 +76,80 @@ func (q *Queries) GetNutritionPreset(ctx context.Context, id int32) (NutritionPr
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const getNutritionPresetAfterUpdate = `-- name: GetNutritionPresetAfterUpdate :one
+SELECT id, preferred_type, daily_macro_goal, created_at, updated_at
+FROM nutrition_preset
+WHERE id = ?
+LIMIT 1
+`
+
+// nutrition_preset_after_update returns the preset after update.
+func (q *Queries) GetNutritionPresetAfterUpdate(ctx context.Context, id uint32) (NutritionPreset, error) {
+	row := q.db.QueryRowContext(ctx, getNutritionPresetAfterUpdate, id)
+	var i NutritionPreset
+	err := row.Scan(
+		&i.ID,
+		&i.PreferredType,
+		&i.DailyMacroGoal,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const listNutritionPresets = `-- name: ListNutritionPresets :many
+SELECT id, preferred_type, daily_macro_goal, created_at, updated_at
+FROM nutrition_preset
+ORDER BY id
+`
+
+// list_nutrition_presets returns all presets.
+func (q *Queries) ListNutritionPresets(ctx context.Context) ([]NutritionPreset, error) {
+	rows, err := q.db.QueryContext(ctx, listNutritionPresets)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []NutritionPreset
+	for rows.Next() {
+		var i NutritionPreset
+		if err := rows.Scan(
+			&i.ID,
+			&i.PreferredType,
+			&i.DailyMacroGoal,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const updateNutritionPreset = `-- name: UpdateNutritionPreset :exec
+UPDATE nutrition_preset
+SET preferred_type = ?,
+    daily_macro_goal = ?
+WHERE id = ?
+`
+
+type UpdateNutritionPresetParams struct {
+	PreferredType  json.RawMessage `json:"preferred_type"`
+	DailyMacroGoal json.RawMessage `json:"daily_macro_goal"`
+	ID             uint32          `json:"id"`
+}
+
+// update_nutrition_preset updates a preset.
+func (q *Queries) UpdateNutritionPreset(ctx context.Context, arg UpdateNutritionPresetParams) error {
+	_, err := q.db.ExecContext(ctx, updateNutritionPreset, arg.PreferredType, arg.DailyMacroGoal, arg.ID)
+	return err
 }

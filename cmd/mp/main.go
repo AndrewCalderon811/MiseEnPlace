@@ -14,6 +14,8 @@ import (
 	"github.com/pressly/goose/v3"
 
 	"github.com/mise-en-make/internal/config"
+	"github.com/mise-en-make/internal/db"
+	"github.com/mise-en-make/internal/query"
 	"github.com/mise-en-make/pkg/router"
 )
 
@@ -28,21 +30,19 @@ func main() {
 
 	log.Printf("config: server address %s", cfg.ServerAddr)
 
-	// TODO: Connect to database and enable real queries — P3+
-	// db, err := sql.Open("mysql", cfg.DSN)
-	// if err != nil {
-	// 	log.Fatalf("db: %v", err)
-	// }
-	// defer db.Close()
-	//
-	// if err := runMigrations(db); err != nil {
-	// 	log.Fatalf("migrations: %v", err)
-	// }
+	dbConn, err := db.Open(cfg.DBConnect)
+	if err != nil {
+		log.Fatalf("db: %v", err)
+	}
+	defer dbConn.Close()
 
-	log.Println("migrations: skipped (scaffold mode — see TODO)")
+	if err := runMigrations(dbConn); err != nil {
+		log.Fatalf("migrations: %v", err)
+	}
 
-	// Build the router with all API groups and embedded frontend.
-	r := router.Setup(http.FS(embeddedFS))
+	q := query.New(dbConn)
+
+	r := router.Setup(q, dbConn, http.FS(embeddedFS))
 
 	srv := &http.Server{
 		Addr:         cfg.ServerAddr,

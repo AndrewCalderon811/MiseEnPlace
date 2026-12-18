@@ -9,32 +9,122 @@ import (
 )
 
 type Querier interface {
-	// create_recipe inserts a new recipe and returns its ID.
-	CreateRecipe(ctx context.Context, arg CreateRecipeParams) (Recipe, error)
+	// add_stock inserts a new pantry stock entry.
+	AddStock(ctx context.Context, arg AddStockParams) error
+	// complete_shopping_list marks a shopping list as complete.
+	CompleteShoppingList(ctx context.Context, id uint32) error
+	// create_food_log inserts a food log entry.
+	CreateFoodLog(ctx context.Context, arg CreateFoodLogParams) error
+	// create_frozen_item inserts a frozen item.
+	CreateFrozenItem(ctx context.Context, arg CreateFrozenItemParams) error
+	// create_ingredient inserts a new ingredient.
+	CreateIngredient(ctx context.Context, arg CreateIngredientParams) error
+	// create_meal_plan inserts a new meal plan.
+	CreateMealPlan(ctx context.Context, arg CreateMealPlanParams) error
+	// create_meal_plan_item inserts a new meal plan item.
+	CreateMealPlanItem(ctx context.Context, arg CreateMealPlanItemParams) error
+	// create_nutrition_preset inserts a nutrition preset.
+	CreateNutritionPreset(ctx context.Context, arg CreateNutritionPresetParams) error
+	// create_recipe inserts a new recipe.
+	CreateRecipe(ctx context.Context, arg CreateRecipeParams) error
+	// create_shopping_list inserts a new shopping list.
+	CreateShoppingList(ctx context.Context, arg CreateShoppingListParams) error
+	// delete_food_log removes a food log entry.
+	DeleteFoodLog(ctx context.Context, id uint32) error
+	// delete_frozen_item removes a frozen item.
+	DeleteFrozenItem(ctx context.Context, id uint32) error
+	// delete_ingredient removes an ingredient.
+	DeleteIngredient(ctx context.Context, id uint32) error
+	// delete_meal_plan_items deletes all items for a meal plan.
+	DeleteMealPlan(ctx context.Context, mealPlanID uint32) error
+	// delete_meal_plan deletes a meal plan.
+	DeleteMealPlanMain(ctx context.Context, id uint32) error
+	// delete_nutrition_preset removes a preset.
+	DeleteNutritionPreset(ctx context.Context, id uint32) error
+	// delete_recipe deletes a recipe by ID.
+	DeleteRecipe(ctx context.Context, id uint32) error
+	// delete_shopping_list removes a shopping list by ID.
+	DeleteShoppingList(ctx context.Context, id uint32) error
+	// delete_shopping_list_items removes all items from a shopping list.
+	DeleteShoppingListItems(ctx context.Context, shoppingListID uint32) error
+	// delete_stock removes a pantry stock entry.
+	DeleteStock(ctx context.Context, id uint32) error
+	// created_food_log returns the food log entry just inserted.
+	GetCreatedFoodLog(ctx context.Context, id uint32) (FoodLog, error)
+	// created_frozen_item returns the frozen item just inserted.
+	GetCreatedFrozenItem(ctx context.Context, id uint32) (FrozenItem, error)
+	// created_ingredient returns the ingredient just inserted.
+	GetCreatedIngredient(ctx context.Context, id uint32) (Ingredient, error)
+	// created_meal_plan returns the meal plan just inserted.
+	GetCreatedMealPlan(ctx context.Context, id uint32) (MealPlan, error)
+	// created_meal_plan_item returns the item just inserted.
+	GetCreatedMealPlanItem(ctx context.Context, id uint32) (MealPlanItem, error)
+	// created_nutrition_preset returns the preset just inserted.
+	GetCreatedNutritionPreset(ctx context.Context, id uint32) (NutritionPreset, error)
+	// created_recipe returns the recipe just inserted.
+	GetCreatedRecipe(ctx context.Context, id uint32) (Recipe, error)
+	// created_shopping_list returns the shopping list just inserted.
+	GetCreatedShoppingList(ctx context.Context, id uint32) (ShoppingList, error)
+	// created_stock returns the pantry stock entry just inserted.
+	GetCreatedStock(ctx context.Context, id uint32) (PantryStock, error)
 	// get_food_log returns a food log entry by ID.
-	GetFoodLog(ctx context.Context, id int32) (FoodLog, error)
+	GetFoodLog(ctx context.Context, id uint32) (FoodLog, error)
+	// food_log_after_update returns the food log after update.
+	GetFoodLogAfterUpdate(ctx context.Context, id uint32) (FoodLog, error)
 	// get_frozen_item returns a frozen item by ID.
-	GetFrozenItem(ctx context.Context, id int32) (FrozenItem, error)
-	// get_ingredient returns an ingredient by ID.
-	GetIngredientByID(ctx context.Context, id int32) (Ingredient, error)
+	GetFrozenItem(ctx context.Context, id uint32) (FrozenItem, error)
+	// ingredient_after_update returns the ingredient after update.
+	GetIngredientAfterUpdate(ctx context.Context, id uint32) (Ingredient, error)
 	// get_meal_plan returns a meal plan by ID.
-	GetMealPlan(ctx context.Context, id int32) (MealPlan, error)
+	GetMealPlan(ctx context.Context, id uint32) (MealPlan, error)
+	// meal_plan_after_update returns the meal plan after update.
+	GetMealPlanAfterUpdate(ctx context.Context, id uint32) (MealPlan, error)
 	// get_meal_plan_items returns all items for a meal plan.
-	GetMealPlanItems(ctx context.Context, mealPlanID int32) (MealPlanItem, error)
+	GetMealPlanItems(ctx context.Context, mealPlanID uint32) ([]MealPlanItem, error)
 	// get_nutrition_preset returns a preset by ID.
-	GetNutritionPreset(ctx context.Context, id int32) (NutritionPreset, error)
+	GetNutritionPreset(ctx context.Context, id uint32) (NutritionPreset, error)
+	// nutrition_preset_after_update returns the preset after update.
+	GetNutritionPresetAfterUpdate(ctx context.Context, id uint32) (NutritionPreset, error)
+	// recipe_after_update returns the recipe after update.
+	GetRecipeAfterUpdate(ctx context.Context, id uint32) (Recipe, error)
 	// get_recipe_by_id returns a recipe by its primary key.
-	GetRecipeByID(ctx context.Context, id int64) (Recipe, error)
+	GetRecipeByID(ctx context.Context, id uint32) (Recipe, error)
 	// get_shopping_list returns a shopping list by ID.
-	GetShoppingList(ctx context.Context, id int32) (GetShoppingListRow, error)
+	GetShoppingList(ctx context.Context, id uint32) (ShoppingList, error)
+	// shopping_list_after_update returns the shopping list after update.
+	GetShoppingListAfterUpdate(ctx context.Context, id uint32) (ShoppingList, error)
 	// get_shopping_list_items returns all items for a shopping list.
-	GetShoppingListItems(ctx context.Context, shoppingListID int32) (ShoppingListItem, error)
+	GetShoppingListItems(ctx context.Context, shoppingListID uint32) ([]ShoppingListItem, error)
+	// get_stock returns a stock entry by ID.
+	GetStock(ctx context.Context, id uint32) (PantryStock, error)
+	// stock_after_update returns the pantry stock after update.
+	GetStockAfterUpdate(ctx context.Context, id uint32) (PantryStock, error)
+	// list_food_logs returns food log entries.
+	ListFoodLogs(ctx context.Context) ([]FoodLog, error)
+	// list_frozen_items returns all frozen items.
+	ListFrozenItems(ctx context.Context) ([]FrozenItem, error)
+	// list_ingredients returns all ingredients.
+	ListIngredients(ctx context.Context) ([]Ingredient, error)
+	// list_nutrition_presets returns all presets.
+	ListNutritionPresets(ctx context.Context) ([]NutritionPreset, error)
 	// list_recipes returns all recipes.
-	ListRecipes(ctx context.Context) (Recipe, error)
-	// list_stock returns pantry stock items for an ingredient.
-	ListStock(ctx context.Context, ingredientID int32) (PantryStock, error)
+	ListRecipes(ctx context.Context) ([]Recipe, error)
+	// list_stock returns all pantry stock items.
+	ListStock(ctx context.Context) ([]PantryStock, error)
+	// update_food_log updates a food log entry.
+	UpdateFoodLog(ctx context.Context, arg UpdateFoodLogParams) error
+	// update_ingredient updates an ingredient's properties.
+	UpdateIngredient(ctx context.Context, arg UpdateIngredientParams) error
+	// update_meal_plan updates a meal plan.
+	UpdateMealPlan(ctx context.Context, arg UpdateMealPlanParams) error
+	// update_nutrition_preset updates a preset.
+	UpdateNutritionPreset(ctx context.Context, arg UpdateNutritionPresetParams) error
 	// update_recipe updates an existing recipe.
-	UpdateRecipe(ctx context.Context, arg UpdateRecipeParams) (Recipe, error)
+	UpdateRecipe(ctx context.Context, arg UpdateRecipeParams) error
+	// update_shopping_list updates a shopping list.
+	UpdateShoppingList(ctx context.Context, arg UpdateShoppingListParams) error
+	// update_stock updates a pantry stock entry.
+	UpdateStock(ctx context.Context, arg UpdateStockParams) error
 }
 
 var _ Querier = (*Queries)(nil)

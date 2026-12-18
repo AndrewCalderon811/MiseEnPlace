@@ -1,6 +1,7 @@
 package router
 
 import (
+	"database/sql"
 	"mime"
 	"net/http"
 	"path/filepath"
@@ -8,21 +9,22 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/mise-en-make/internal/query"
 	"github.com/mise-en-make/pkg/handlers"
 )
 
 // Setup creates and configures the chi router with all API groups
 // and the frontend static file serve handler.
-func Setup(assetFS http.FileSystem) http.Handler {
+func Setup(q *query.Queries, db *sql.DB, assetFS http.FileSystem) http.Handler {
 	r := chi.NewRouter()
 
-	recipes := &handlers.RecipesHandler{}
-	stock := &handlers.StockHandler{}
-	plans := &handlers.PlansHandler{}
-	shopping := &handlers.ShoppingHandler{}
-	nutritionLogs := &handlers.NutritionLogsHandler{}
+	recipes := &handlers.RecipesHandler{Q: q, Conn: db}
+	stock := &handlers.StockHandler{Q: q, Conn: db}
+	plans := &handlers.PlansHandler{Q: q, Conn: db}
+	shopping := &handlers.ShoppingHandler{Q: q, Conn: db}
+	nutritionLogs := &handlers.NutritionLogsHandler{Q: q, Conn: db}
 	nutritionGoals := &handlers.NutritionGoalsHandler{}
-	nutritionPresets := &handlers.NutritionPresetsHandler{}
+	nutritionPresets := &handlers.NutritionPresetsHandler{Q: q, Conn: db}
 
 	r.Group(func(r chi.Router) {
 		r.Get("/health", handlers.HealthCheck)

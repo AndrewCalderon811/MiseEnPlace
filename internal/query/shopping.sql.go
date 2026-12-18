@@ -8,31 +8,69 @@ package query
 import (
 	"context"
 	"database/sql"
-	"time"
-
-	"github.com/lib/pq"
 )
 
-const getShoppingList = `-- name: GetShoppingList :one
-SELECT id, meal_plan_id, status, created_at, completed_at, updated_at
-FROM shopping_list
-WHERE id = $1
-LIMIT 1
+const completeShoppingList = `-- name: CompleteShoppingList :exec
+UPDATE shopping_list
+SET status = 'complete',
+    completed_at = CURRENT_TIMESTAMP(3)
+WHERE id = ?
 `
 
-type GetShoppingListRow struct {
-	ID          int32        `json:"id"`
-	MealPlanID  int32        `json:"meal_plan_id"`
-	Status      string       `json:"status"`
-	CreatedAt   time.Time    `json:"created_at"`
-	CompletedAt sql.NullTime `json:"completed_at"`
-	UpdatedAt   time.Time    `json:"updated_at"`
+// complete_shopping_list marks a shopping list as complete.
+func (q *Queries) CompleteShoppingList(ctx context.Context, id uint32) error {
+	_, err := q.db.ExecContext(ctx, completeShoppingList, id)
+	return err
 }
 
-// get_shopping_list returns a shopping list by ID.
-func (q *Queries) GetShoppingList(ctx context.Context, id int32) (GetShoppingListRow, error) {
-	row := q.db.QueryRowContext(ctx, getShoppingList, id)
-	var i GetShoppingListRow
+const createShoppingList = `-- name: CreateShoppingList :exec
+INSERT INTO shopping_list (meal_plan_id, status)
+VALUES (?, ?)
+`
+
+type CreateShoppingListParams struct {
+	MealPlanID uint32             `json:"meal_plan_id"`
+	Status     ShoppingListStatus `json:"status"`
+}
+
+// create_shopping_list inserts a new shopping list.
+func (q *Queries) CreateShoppingList(ctx context.Context, arg CreateShoppingListParams) error {
+	_, err := q.db.ExecContext(ctx, createShoppingList, arg.MealPlanID, arg.Status)
+	return err
+}
+
+const deleteShoppingList = `-- name: DeleteShoppingList :exec
+DELETE FROM shopping_list
+WHERE id = ?
+`
+
+// delete_shopping_list removes a shopping list by ID.
+func (q *Queries) DeleteShoppingList(ctx context.Context, id uint32) error {
+	_, err := q.db.ExecContext(ctx, deleteShoppingList, id)
+	return err
+}
+
+const deleteShoppingListItems = `-- name: DeleteShoppingListItems :exec
+DELETE FROM shopping_list_item
+WHERE shopping_list_id = ?
+`
+
+// delete_shopping_list_items removes all items from a shopping list.
+func (q *Queries) DeleteShoppingListItems(ctx context.Context, shoppingListID uint32) error {
+	_, err := q.db.ExecContext(ctx, deleteShoppingListItems, shoppingListID)
+	return err
+}
+
+const getCreatedShoppingList = `-- name: GetCreatedShoppingList :one
+SELECT id, meal_plan_id, status, created_at, completed_at, updated_at
+FROM shopping_list
+WHERE id = ?
+`
+
+// created_shopping_list returns the shopping list just inserted.
+func (q *Queries) GetCreatedShoppingList(ctx context.Context, id uint32) (ShoppingList, error) {
+	row := q.db.QueryRowContext(ctx, getCreatedShoppingList, id)
+	var i ShoppingList
 	err := row.Scan(
 		&i.ID,
 		&i.MealPlanID,
@@ -44,31 +82,110 @@ func (q *Queries) GetShoppingList(ctx context.Context, id int32) (GetShoppingLis
 	return i, err
 }
 
-const getShoppingListItems = `-- name: GetShoppingListItems :one
+const getShoppingList = `-- name: GetShoppingList :one
+SELECT id, meal_plan_id, status, created_at, completed_at, updated_at
+FROM shopping_list
+WHERE id = ?
+LIMIT 1
+`
+
+// get_shopping_list returns a shopping list by ID.
+func (q *Queries) GetShoppingList(ctx context.Context, id uint32) (ShoppingList, error) {
+	row := q.db.QueryRowContext(ctx, getShoppingList, id)
+	var i ShoppingList
+	err := row.Scan(
+		&i.ID,
+		&i.MealPlanID,
+		&i.Status,
+		&i.CreatedAt,
+		&i.CompletedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getShoppingListAfterUpdate = `-- name: GetShoppingListAfterUpdate :one
+SELECT id, meal_plan_id, status, created_at, completed_at, updated_at
+FROM shopping_list
+WHERE id = ?
+LIMIT 1
+`
+
+// shopping_list_after_update returns the shopping list after update.
+func (q *Queries) GetShoppingListAfterUpdate(ctx context.Context, id uint32) (ShoppingList, error) {
+	row := q.db.QueryRowContext(ctx, getShoppingListAfterUpdate, id)
+	var i ShoppingList
+	err := row.Scan(
+		&i.ID,
+		&i.MealPlanID,
+		&i.Status,
+		&i.CreatedAt,
+		&i.CompletedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getShoppingListItems = `-- name: GetShoppingListItems :many
 SELECT id, shopping_list_id, ingredient_id, required_amount,
        unit, source_recipe_ids, checked, notes, cut_reason,
        created_at, updated_at
 FROM shopping_list_item
-WHERE shopping_list_id = $1
-LIMIT 1
+WHERE shopping_list_id = ?
+ORDER BY id
 `
 
 // get_shopping_list_items returns all items for a shopping list.
-func (q *Queries) GetShoppingListItems(ctx context.Context, shoppingListID int32) (ShoppingListItem, error) {
-	row := q.db.QueryRowContext(ctx, getShoppingListItems, shoppingListID)
-	var i ShoppingListItem
-	err := row.Scan(
-		&i.ID,
-		&i.ShoppingListID,
-		&i.IngredientID,
-		&i.RequiredAmount,
-		&i.Unit,
-		pq.Array(&i.SourceRecipeIds),
-		&i.Checked,
-		&i.Notes,
-		&i.CutReason,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-	)
-	return i, err
+func (q *Queries) GetShoppingListItems(ctx context.Context, shoppingListID uint32) ([]ShoppingListItem, error) {
+	rows, err := q.db.QueryContext(ctx, getShoppingListItems, shoppingListID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ShoppingListItem
+	for rows.Next() {
+		var i ShoppingListItem
+		if err := rows.Scan(
+			&i.ID,
+			&i.ShoppingListID,
+			&i.IngredientID,
+			&i.RequiredAmount,
+			&i.Unit,
+			&i.SourceRecipeIds,
+			&i.Checked,
+			&i.Notes,
+			&i.CutReason,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const updateShoppingList = `-- name: UpdateShoppingList :exec
+UPDATE shopping_list
+SET status = ?,
+    completed_at = ?
+WHERE id = ?
+`
+
+type UpdateShoppingListParams struct {
+	Status      ShoppingListStatus `json:"status"`
+	CompletedAt sql.NullTime       `json:"completed_at"`
+	ID          uint32             `json:"id"`
+}
+
+// update_shopping_list updates a shopping list.
+func (q *Queries) UpdateShoppingList(ctx context.Context, arg UpdateShoppingListParams) error {
+	_, err := q.db.ExecContext(ctx, updateShoppingList, arg.Status, arg.CompletedAt, arg.ID)
+	return err
 }

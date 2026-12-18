@@ -9,15 +9,70 @@ import (
 	"context"
 )
 
+const createFrozenItem = `-- name: CreateFrozenItem :exec
+INSERT INTO frozen_item (recipe_id, portions, location, location_detail)
+VALUES (?, ?, ?, ?)
+`
+
+type CreateFrozenItemParams struct {
+	RecipeID       uint32             `json:"recipe_id"`
+	Portions       int32              `json:"portions"`
+	Location       FrozenItemLocation `json:"location"`
+	LocationDetail string             `json:"location_detail"`
+}
+
+// create_frozen_item inserts a frozen item.
+func (q *Queries) CreateFrozenItem(ctx context.Context, arg CreateFrozenItemParams) error {
+	_, err := q.db.ExecContext(ctx, createFrozenItem,
+		arg.RecipeID,
+		arg.Portions,
+		arg.Location,
+		arg.LocationDetail,
+	)
+	return err
+}
+
+const deleteFrozenItem = `-- name: DeleteFrozenItem :exec
+DELETE FROM frozen_item
+WHERE id = ?
+`
+
+// delete_frozen_item removes a frozen item.
+func (q *Queries) DeleteFrozenItem(ctx context.Context, id uint32) error {
+	_, err := q.db.ExecContext(ctx, deleteFrozenItem, id)
+	return err
+}
+
+const getCreatedFrozenItem = `-- name: GetCreatedFrozenItem :one
+SELECT id, recipe_id, portions, location, location_detail, created_at
+FROM frozen_item
+WHERE id = ?
+`
+
+// created_frozen_item returns the frozen item just inserted.
+func (q *Queries) GetCreatedFrozenItem(ctx context.Context, id uint32) (FrozenItem, error) {
+	row := q.db.QueryRowContext(ctx, getCreatedFrozenItem, id)
+	var i FrozenItem
+	err := row.Scan(
+		&i.ID,
+		&i.RecipeID,
+		&i.Portions,
+		&i.Location,
+		&i.LocationDetail,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const getFrozenItem = `-- name: GetFrozenItem :one
 SELECT id, recipe_id, portions, location, location_detail, created_at
 FROM frozen_item
-WHERE id = $1
+WHERE id = ?
 LIMIT 1
 `
 
 // get_frozen_item returns a frozen item by ID.
-func (q *Queries) GetFrozenItem(ctx context.Context, id int32) (FrozenItem, error) {
+func (q *Queries) GetFrozenItem(ctx context.Context, id uint32) (FrozenItem, error) {
 	row := q.db.QueryRowContext(ctx, getFrozenItem, id)
 	var i FrozenItem
 	err := row.Scan(
@@ -29,4 +84,41 @@ func (q *Queries) GetFrozenItem(ctx context.Context, id int32) (FrozenItem, erro
 		&i.CreatedAt,
 	)
 	return i, err
+}
+
+const listFrozenItems = `-- name: ListFrozenItems :many
+SELECT id, recipe_id, portions, location, location_detail, created_at
+FROM frozen_item
+ORDER BY id
+`
+
+// list_frozen_items returns all frozen items.
+func (q *Queries) ListFrozenItems(ctx context.Context) ([]FrozenItem, error) {
+	rows, err := q.db.QueryContext(ctx, listFrozenItems)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []FrozenItem
+	for rows.Next() {
+		var i FrozenItem
+		if err := rows.Scan(
+			&i.ID,
+			&i.RecipeID,
+			&i.Portions,
+			&i.Location,
+			&i.LocationDetail,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

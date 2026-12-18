@@ -6,95 +6,311 @@ package query
 
 import (
 	"database/sql"
+	"database/sql/driver"
 	"encoding/json"
+	"fmt"
 	"time"
-
-	"github.com/sqlc-dev/pqtype"
 )
 
+type FrozenItemLocation string
+
+const (
+	FrozenItemLocationFreezer FrozenItemLocation = "freezer"
+	FrozenItemLocationFridge  FrozenItemLocation = "fridge"
+)
+
+func (e *FrozenItemLocation) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = FrozenItemLocation(s)
+	case string:
+		*e = FrozenItemLocation(s)
+	default:
+		return fmt.Errorf("unsupported scan type for FrozenItemLocation: %T", src)
+	}
+	return nil
+}
+
+type NullFrozenItemLocation struct {
+	FrozenItemLocation FrozenItemLocation `json:"frozen_item_location"`
+	Valid              bool               `json:"valid"` // Valid is true if FrozenItemLocation is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullFrozenItemLocation) Scan(value interface{}) error {
+	if value == nil {
+		ns.FrozenItemLocation, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.FrozenItemLocation.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullFrozenItemLocation) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.FrozenItemLocation), nil
+}
+
+type IngredientUnitClass string
+
+const (
+	IngredientUnitClassWeight IngredientUnitClass = "weight"
+	IngredientUnitClassVolume IngredientUnitClass = "volume"
+	IngredientUnitClassCount  IngredientUnitClass = "count"
+)
+
+func (e *IngredientUnitClass) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = IngredientUnitClass(s)
+	case string:
+		*e = IngredientUnitClass(s)
+	default:
+		return fmt.Errorf("unsupported scan type for IngredientUnitClass: %T", src)
+	}
+	return nil
+}
+
+type NullIngredientUnitClass struct {
+	IngredientUnitClass IngredientUnitClass `json:"ingredient_unit_class"`
+	Valid               bool                `json:"valid"` // Valid is true if IngredientUnitClass is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullIngredientUnitClass) Scan(value interface{}) error {
+	if value == nil {
+		ns.IngredientUnitClass, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.IngredientUnitClass.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullIngredientUnitClass) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.IngredientUnitClass), nil
+}
+
+type MealPlanStatus string
+
+const (
+	MealPlanStatusDraft      MealPlanStatus = "draft"
+	MealPlanStatusListBuilt  MealPlanStatus = "list_built"
+	MealPlanStatusShopping   MealPlanStatus = "shopping"
+	MealPlanStatusInProgress MealPlanStatus = "in_progress"
+	MealPlanStatusComplete   MealPlanStatus = "complete"
+	MealPlanStatusAbandoned  MealPlanStatus = "abandoned"
+)
+
+func (e *MealPlanStatus) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = MealPlanStatus(s)
+	case string:
+		*e = MealPlanStatus(s)
+	default:
+		return fmt.Errorf("unsupported scan type for MealPlanStatus: %T", src)
+	}
+	return nil
+}
+
+type NullMealPlanStatus struct {
+	MealPlanStatus MealPlanStatus `json:"meal_plan_status"`
+	Valid          bool           `json:"valid"` // Valid is true if MealPlanStatus is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullMealPlanStatus) Scan(value interface{}) error {
+	if value == nil {
+		ns.MealPlanStatus, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.MealPlanStatus.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullMealPlanStatus) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.MealPlanStatus), nil
+}
+
+type PantryStockLocation string
+
+const (
+	PantryStockLocationFridge  PantryStockLocation = "fridge"
+	PantryStockLocationFreezer PantryStockLocation = "freezer"
+)
+
+func (e *PantryStockLocation) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = PantryStockLocation(s)
+	case string:
+		*e = PantryStockLocation(s)
+	default:
+		return fmt.Errorf("unsupported scan type for PantryStockLocation: %T", src)
+	}
+	return nil
+}
+
+type NullPantryStockLocation struct {
+	PantryStockLocation PantryStockLocation `json:"pantry_stock_location"`
+	Valid               bool                `json:"valid"` // Valid is true if PantryStockLocation is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullPantryStockLocation) Scan(value interface{}) error {
+	if value == nil {
+		ns.PantryStockLocation, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.PantryStockLocation.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullPantryStockLocation) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.PantryStockLocation), nil
+}
+
+type ShoppingListStatus string
+
+const (
+	ShoppingListStatusOpen     ShoppingListStatus = "open"
+	ShoppingListStatusShopping ShoppingListStatus = "shopping"
+	ShoppingListStatusComplete ShoppingListStatus = "complete"
+)
+
+func (e *ShoppingListStatus) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = ShoppingListStatus(s)
+	case string:
+		*e = ShoppingListStatus(s)
+	default:
+		return fmt.Errorf("unsupported scan type for ShoppingListStatus: %T", src)
+	}
+	return nil
+}
+
+type NullShoppingListStatus struct {
+	ShoppingListStatus ShoppingListStatus `json:"shopping_list_status"`
+	Valid              bool               `json:"valid"` // Valid is true if ShoppingListStatus is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullShoppingListStatus) Scan(value interface{}) error {
+	if value == nil {
+		ns.ShoppingListStatus, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.ShoppingListStatus.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullShoppingListStatus) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.ShoppingListStatus), nil
+}
+
 type AuditLog struct {
-	ID          int32                 `json:"id"`
-	Action      string                `json:"action"`
-	EntityType  string                `json:"entity_type"`
-	EntityID    int64                 `json:"entity_id"`
-	Payload     pqtype.NullRawMessage `json:"payload"`
-	PerformedBy string                `json:"performed_by"`
-	OccurredAt  time.Time             `json:"occurred_at"`
+	ID          uint32          `json:"id"`
+	Action      string          `json:"action"`
+	EntityType  string          `json:"entity_type"`
+	EntityID    uint32          `json:"entity_id"`
+	Payload     json.RawMessage `json:"payload"`
+	PerformedBy string          `json:"performed_by"`
+	OccurredAt  time.Time       `json:"occurred_at"`
 }
 
 type FoodLog struct {
-	ID              int32                 `json:"id"`
-	MealPlanItemID  sql.NullInt32         `json:"meal_plan_item_id"`
-	RecipeID        sql.NullInt32         `json:"recipe_id"`
-	ConsumptionDate time.Time             `json:"consumption_date"`
-	Portions        string                `json:"portions"`
-	MacrosConsumed  pqtype.NullRawMessage `json:"macros_consumed"`
-	Notes           sql.NullString        `json:"notes"`
-	CreatedAt       time.Time             `json:"created_at"`
-	UpdatedAt       time.Time             `json:"updated_at"`
+	ID              uint32          `json:"id"`
+	MealPlanItemID  sql.NullInt32   `json:"meal_plan_item_id"`
+	RecipeID        sql.NullInt32   `json:"recipe_id"`
+	ConsumptionDate time.Time       `json:"consumption_date"`
+	Portions        string          `json:"portions"`
+	MacrosConsumed  json.RawMessage `json:"macros_consumed"`
+	Notes           sql.NullString  `json:"notes"`
+	CreatedAt       time.Time       `json:"created_at"`
+	UpdatedAt       time.Time       `json:"updated_at"`
 }
 
 type FrozenItem struct {
-	ID             int32     `json:"id"`
-	RecipeID       int32     `json:"recipe_id"`
-	Portions       int32     `json:"portions"`
-	Location       string    `json:"location"`
-	LocationDetail string    `json:"location_detail"`
-	CreatedAt      time.Time `json:"created_at"`
+	ID             uint32             `json:"id"`
+	RecipeID       uint32             `json:"recipe_id"`
+	Portions       int32              `json:"portions"`
+	Location       FrozenItemLocation `json:"location"`
+	LocationDetail string             `json:"location_detail"`
+	CreatedAt      time.Time          `json:"created_at"`
 }
 
 type Ingredient struct {
-	ID            int32                 `json:"id"`
-	CanonicalName string                `json:"canonical_name"`
-	Category      string                `json:"category"`
-	Aliases       pqtype.NullRawMessage `json:"aliases"`
-	Substitutions pqtype.NullRawMessage `json:"substitutions"`
-	UnitClass     string                `json:"unit_class"`
-	CreatedAt     time.Time             `json:"created_at"`
-	UpdatedAt     time.Time             `json:"updated_at"`
+	ID            uint32              `json:"id"`
+	CanonicalName string              `json:"canonical_name"`
+	Category      string              `json:"category"`
+	Aliases       json.RawMessage     `json:"aliases"`
+	Substitutions json.RawMessage     `json:"substitutions"`
+	UnitClass     IngredientUnitClass `json:"unit_class"`
+	CreatedAt     time.Time           `json:"created_at"`
+	UpdatedAt     time.Time           `json:"updated_at"`
 }
 
 type MealPlan struct {
-	ID        int32     `json:"id"`
-	Name      string    `json:"name"`
-	Status    string    `json:"status"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	ID        uint32         `json:"id"`
+	Name      string         `json:"name"`
+	Status    MealPlanStatus `json:"status"`
+	CreatedAt time.Time      `json:"created_at"`
+	UpdatedAt time.Time      `json:"updated_at"`
 }
 
 type MealPlanItem struct {
-	ID                int32     `json:"id"`
-	MealPlanID        int32     `json:"meal_plan_id"`
-	RecipeID          int32     `json:"recipe_id"`
+	ID                uint32    `json:"id"`
+	MealPlanID        uint32    `json:"meal_plan_id"`
+	RecipeID          uint32    `json:"recipe_id"`
 	RequestedPortions int32     `json:"requested_portions"`
 	CreatedAt         time.Time `json:"created_at"`
 	UpdatedAt         time.Time `json:"updated_at"`
 }
 
 type NutritionPreset struct {
-	ID             int32                 `json:"id"`
-	PreferredType  pqtype.NullRawMessage `json:"preferred_type"`
-	DailyMacroGoal pqtype.NullRawMessage `json:"daily_macro_goal"`
-	CreatedAt      time.Time             `json:"created_at"`
-	UpdatedAt      time.Time             `json:"updated_at"`
+	ID             uint32          `json:"id"`
+	PreferredType  json.RawMessage `json:"preferred_type"`
+	DailyMacroGoal json.RawMessage `json:"daily_macro_goal"`
+	CreatedAt      time.Time       `json:"created_at"`
+	UpdatedAt      time.Time       `json:"updated_at"`
 }
 
 type PantryStock struct {
-	ID             int32     `json:"id"`
-	IngredientID   int32     `json:"ingredient_id"`
-	Amount         string    `json:"amount"`
-	Unit           string    `json:"unit"`
-	Location       string    `json:"location"`
-	LocationDetail string    `json:"location_detail"`
-	CreatedAt      time.Time `json:"created_at"`
-	UpdatedAt      time.Time `json:"updated_at"`
+	ID             uint32              `json:"id"`
+	IngredientID   uint32              `json:"ingredient_id"`
+	Amount         string              `json:"amount"`
+	Unit           string              `json:"unit"`
+	Location       PantryStockLocation `json:"location"`
+	LocationDetail string              `json:"location_detail"`
+	CreatedAt      time.Time           `json:"created_at"`
+	UpdatedAt      time.Time           `json:"updated_at"`
 }
 
 type Recipe struct {
-	ID               int64           `json:"id"`
+	ID               uint32          `json:"id"`
 	Title            string          `json:"title"`
-	ShortDescription string          `json:"short_description"`
-	Region           string          `json:"region"`
+	ShortDescription sql.NullString  `json:"short_description"`
+	Region           sql.NullString  `json:"region"`
 	FlavorProfiles   json.RawMessage `json:"flavor_profiles"`
 	MacrosPerPortion json.RawMessage `json:"macros_per_portion"`
 	BaseServingCount int32           `json:"base_serving_count"`
@@ -103,19 +319,19 @@ type Recipe struct {
 }
 
 type RecipeIngredient struct {
-	ID           int32          `json:"id"`
-	RecipeID     int32          `json:"recipe_id"`
-	IngredientID int32          `json:"ingredient_id"`
-	Amount       string         `json:"amount"`
-	Unit         string         `json:"unit"`
-	Notes        sql.NullString `json:"notes"`
-	CreatedAt    time.Time      `json:"created_at"`
-	UpdatedAt    time.Time      `json:"updated_at"`
+	ID                uint32          `json:"id"`
+	RecipeID          uint32          `json:"recipe_id"`
+	IngredientID      uint32          `json:"ingredient_id"`
+	Amount            string          `json:"amount"`
+	Unit              string          `json:"unit"`
+	SubstituteOptions json.RawMessage `json:"substitute_options"`
+	CreatedAt         time.Time       `json:"created_at"`
+	UpdatedAt         time.Time       `json:"updated_at"`
 }
 
 type RecipeStep struct {
-	ID          int32     `json:"id"`
-	RecipeID    int32     `json:"recipe_id"`
+	ID          uint32    `json:"id"`
+	RecipeID    uint32    `json:"recipe_id"`
 	StepNumber  int32     `json:"step_number"`
 	Instruction string    `json:"instruction"`
 	CreatedAt   time.Time `json:"created_at"`
@@ -123,24 +339,24 @@ type RecipeStep struct {
 }
 
 type ShoppingList struct {
-	ID          int32        `json:"id"`
-	MealPlanID  int32        `json:"meal_plan_id"`
-	Status      string       `json:"status"`
-	CreatedAt   time.Time    `json:"created_at"`
-	UpdatedAt   time.Time    `json:"updated_at"`
-	CompletedAt sql.NullTime `json:"completed_at"`
+	ID          uint32             `json:"id"`
+	MealPlanID  uint32             `json:"meal_plan_id"`
+	Status      ShoppingListStatus `json:"status"`
+	CreatedAt   time.Time          `json:"created_at"`
+	CompletedAt sql.NullTime       `json:"completed_at"`
+	UpdatedAt   time.Time          `json:"updated_at"`
 }
 
 type ShoppingListItem struct {
-	ID              int32     `json:"id"`
-	ShoppingListID  int32     `json:"shopping_list_id"`
-	IngredientID    int32     `json:"ingredient_id"`
-	RequiredAmount  string    `json:"required_amount"`
-	Unit            string    `json:"unit"`
-	SourceRecipeIds []string  `json:"source_recipe_ids"`
-	Checked         bool      `json:"checked"`
-	Notes           string    `json:"notes"`
-	CutReason       string    `json:"cut_reason"`
-	CreatedAt       time.Time `json:"created_at"`
-	UpdatedAt       time.Time `json:"updated_at"`
+	ID              uint32          `json:"id"`
+	ShoppingListID  uint32          `json:"shopping_list_id"`
+	IngredientID    uint32          `json:"ingredient_id"`
+	RequiredAmount  string          `json:"required_amount"`
+	Unit            string          `json:"unit"`
+	SourceRecipeIds json.RawMessage `json:"source_recipe_ids"`
+	Checked         bool            `json:"checked"`
+	Notes           sql.NullString  `json:"notes"`
+	CutReason       sql.NullString  `json:"cut_reason"`
+	CreatedAt       time.Time       `json:"created_at"`
+	UpdatedAt       time.Time       `json:"updated_at"`
 }

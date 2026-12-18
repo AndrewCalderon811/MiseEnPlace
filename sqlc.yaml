@@ -2,7 +2,7 @@ version: "1"
 packages:
   - name: "query"
     path: "internal/query"
-    engine: postgresql
+    engine: mysql
     schema: "sqlc_schema/combined.sql"
     queries: "sql/"
     emit_interface: true

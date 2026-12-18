@@ -9,15 +9,112 @@ import (
 	"context"
 )
 
+const createMealPlan = `-- name: CreateMealPlan :exec
+INSERT INTO meal_plan (name, status)
+VALUES (?, ?)
+`
+
+type CreateMealPlanParams struct {
+	Name   string         `json:"name"`
+	Status MealPlanStatus `json:"status"`
+}
+
+// create_meal_plan inserts a new meal plan.
+func (q *Queries) CreateMealPlan(ctx context.Context, arg CreateMealPlanParams) error {
+	_, err := q.db.ExecContext(ctx, createMealPlan, arg.Name, arg.Status)
+	return err
+}
+
+const createMealPlanItem = `-- name: CreateMealPlanItem :exec
+INSERT INTO meal_plan_item (meal_plan_id, recipe_id, requested_portions)
+VALUES (?, ?, ?)
+`
+
+type CreateMealPlanItemParams struct {
+	MealPlanID        uint32 `json:"meal_plan_id"`
+	RecipeID          uint32 `json:"recipe_id"`
+	RequestedPortions int32  `json:"requested_portions"`
+}
+
+// create_meal_plan_item inserts a new meal plan item.
+func (q *Queries) CreateMealPlanItem(ctx context.Context, arg CreateMealPlanItemParams) error {
+	_, err := q.db.ExecContext(ctx, createMealPlanItem, arg.MealPlanID, arg.RecipeID, arg.RequestedPortions)
+	return err
+}
+
+const deleteMealPlan = `-- name: DeleteMealPlan :exec
+DELETE FROM meal_plan_item
+WHERE meal_plan_id = ?
+`
+
+// delete_meal_plan_items deletes all items for a meal plan.
+func (q *Queries) DeleteMealPlan(ctx context.Context, mealPlanID uint32) error {
+	_, err := q.db.ExecContext(ctx, deleteMealPlan, mealPlanID)
+	return err
+}
+
+const deleteMealPlanMain = `-- name: DeleteMealPlanMain :exec
+DELETE FROM meal_plan
+WHERE id = ?
+`
+
+// delete_meal_plan deletes a meal plan.
+func (q *Queries) DeleteMealPlanMain(ctx context.Context, id uint32) error {
+	_, err := q.db.ExecContext(ctx, deleteMealPlanMain, id)
+	return err
+}
+
+const getCreatedMealPlan = `-- name: GetCreatedMealPlan :one
+SELECT id, name, status, created_at, updated_at
+FROM meal_plan
+WHERE id = ?
+`
+
+// created_meal_plan returns the meal plan just inserted.
+func (q *Queries) GetCreatedMealPlan(ctx context.Context, id uint32) (MealPlan, error) {
+	row := q.db.QueryRowContext(ctx, getCreatedMealPlan, id)
+	var i MealPlan
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getCreatedMealPlanItem = `-- name: GetCreatedMealPlanItem :one
+SELECT id, meal_plan_id, recipe_id, requested_portions,
+       created_at, updated_at
+FROM meal_plan_item
+WHERE id = ?
+`
+
+// created_meal_plan_item returns the item just inserted.
+func (q *Queries) GetCreatedMealPlanItem(ctx context.Context, id uint32) (MealPlanItem, error) {
+	row := q.db.QueryRowContext(ctx, getCreatedMealPlanItem, id)
+	var i MealPlanItem
+	err := row.Scan(
+		&i.ID,
+		&i.MealPlanID,
+		&i.RecipeID,
+		&i.RequestedPortions,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const getMealPlan = `-- name: GetMealPlan :one
 SELECT id, name, status, created_at, updated_at
 FROM meal_plan
-WHERE id = $1
+WHERE id = ?
 LIMIT 1
 `
 
 // get_meal_plan returns a meal plan by ID.
-func (q *Queries) GetMealPlan(ctx context.Context, id int32) (MealPlan, error) {
+func (q *Queries) GetMealPlan(ctx context.Context, id uint32) (MealPlan, error) {
 	row := q.db.QueryRowContext(ctx, getMealPlan, id)
 	var i MealPlan
 	err := row.Scan(
@@ -30,25 +127,81 @@ func (q *Queries) GetMealPlan(ctx context.Context, id int32) (MealPlan, error) {
 	return i, err
 }
 
-const getMealPlanItems = `-- name: GetMealPlanItems :one
-SELECT id, meal_plan_id, recipe_id, requested_portions,
-       created_at, updated_at
-FROM meal_plan_item
-WHERE meal_plan_id = $1
+const getMealPlanAfterUpdate = `-- name: GetMealPlanAfterUpdate :one
+SELECT id, name, status, created_at, updated_at
+FROM meal_plan
+WHERE id = ?
 LIMIT 1
 `
 
-// get_meal_plan_items returns all items for a meal plan.
-func (q *Queries) GetMealPlanItems(ctx context.Context, mealPlanID int32) (MealPlanItem, error) {
-	row := q.db.QueryRowContext(ctx, getMealPlanItems, mealPlanID)
-	var i MealPlanItem
+// meal_plan_after_update returns the meal plan after update.
+func (q *Queries) GetMealPlanAfterUpdate(ctx context.Context, id uint32) (MealPlan, error) {
+	row := q.db.QueryRowContext(ctx, getMealPlanAfterUpdate, id)
+	var i MealPlan
 	err := row.Scan(
 		&i.ID,
-		&i.MealPlanID,
-		&i.RecipeID,
-		&i.RequestedPortions,
+		&i.Name,
+		&i.Status,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const getMealPlanItems = `-- name: GetMealPlanItems :many
+SELECT id, meal_plan_id, recipe_id, requested_portions,
+       created_at, updated_at
+FROM meal_plan_item
+WHERE meal_plan_id = ?
+ORDER BY id
+`
+
+// get_meal_plan_items returns all items for a meal plan.
+func (q *Queries) GetMealPlanItems(ctx context.Context, mealPlanID uint32) ([]MealPlanItem, error) {
+	rows, err := q.db.QueryContext(ctx, getMealPlanItems, mealPlanID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []MealPlanItem
+	for rows.Next() {
+		var i MealPlanItem
+		if err := rows.Scan(
+			&i.ID,
+			&i.MealPlanID,
+			&i.RecipeID,
+			&i.RequestedPortions,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const updateMealPlan = `-- name: UpdateMealPlan :exec
+UPDATE meal_plan
+SET name = ?,
+    status = ?
+WHERE id = ?
+`
+
+type UpdateMealPlanParams struct {
+	Name   string         `json:"name"`
+	Status MealPlanStatus `json:"status"`
+	ID     uint32         `json:"id"`
+}
+
+// update_meal_plan updates a meal plan.
+func (q *Queries) UpdateMealPlan(ctx context.Context, arg UpdateMealPlanParams) error {
+	_, err := q.db.ExecContext(ctx, updateMealPlan, arg.Name, arg.Status, arg.ID)
+	return err
 }
