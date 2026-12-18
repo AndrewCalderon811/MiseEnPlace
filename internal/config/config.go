@@ -43,7 +43,7 @@ func LoadConfig() (Config, error) {
 	if connStr != "" {
 		cfg.DBConnect = connStr
 	} else {
-		cfg.DBConnect = fmt.Sprintf("%s:%s@tcp(%s:%s)/%s?timeout=5s&tls=skip_verify",
+		cfg.DBConnect = fmt.Sprintf("%s:%s@tcp(%s:%s)/%s?timeout=5s&tls=skip-verify",
 			cfg.DBUser, cfg.DBPassword, cfg.DBHost, cfg.DBPort, cfg.DBName)
 	}
 
