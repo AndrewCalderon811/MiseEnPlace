@@ -69,3 +69,24 @@
 - `git add AGENTS.md .agent-log/TODOS.md && git commit` → `76892c5` (ok)
 **Outcome:** Human-Agent Communication system live. Agents can now append TODO items to `.agent-log/TODOS.md` when they need human input. P0/P1 items trigger an instant pipeline halt and conversation notification. P2/P3 items are logged and revisited later. Human can answer inline in conversation or directly in the file.
 **Gaps:** None at this stage. Ready for P2 when human gives go-ahead.
+
+## 2026-12-17 10:00 - Orchestrator - P1 documentation cleanup: naming unification, .env, .gitignore
+
+**Task:** Update all docs to use snake_case `mise_en_place` DB name (matching user's renamed DB), make MISE_API_TOKEN optional (P4-scoped), tighten .gitignore.
+
+**Files changed:**
+- `.gitignore` — expanded to exclude `.env.*`, `.secret*`, `*.pem`, `*.key`, `*.log`, `*.tmp`, `.agent-log/`
+- `AGENTS.md` — Docker example: `mise_en_place`
+- `design_docs/architecture.md` — note: "(per P1 complete)"
+- `docs/coding-standards.md` — LoadConfig: `getRequiredEnv("MISE_API_TOKEN")` → `getEnvDefault("MISE_API_TOKEN", "")` (optional); removed hard-failure validation
+- `docs/testing-process.md` — `misenplace_test` → `mise_en_place_test`
+- `.agent-log/README.md` — naming updates
+- `.agent-log/TODOS.md` — naming updates
+
+**Commands:**
+- `git add .gitignore AGENTS.md design_docs/architecture.md docs/coding-standards.md docs/testing-process.md .agent-log/` → ok
+- `git commit -m "docs: unify naming..."` → `993ba8c` (agent branch)
+
+**Outcome:** All documentation updated to snake_case `mise_en_place`. MISE_API_TOKEN now optional for P2 scaffolding. .gitignore tightened.
+
+**Gaps:** MariaDB TLS verification (`?tls=disabled`) pending P2 scaffolding with actual Go connect test.
