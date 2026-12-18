@@ -164,7 +164,7 @@ This section defines what each agent type can and cannot do, plus the available 
 ### MariaDB server status
 
 The MariaDB server daemon is **not currently running**. Before P2 migrations and testing begin, the agent must start the server. Options:
-1. **Docker** (recommended for agents): `docker run -d --name mp-db -e MARIADB_ROOT_PASSWORD=root -e MARIADB_DATABASE=misenplace -p 3306:3306 mariadb:11`
+1. **Docker** (recommended for agents): `docker run -d --name mp-db -e MARIADB_ROOT_PASSWORD=root -e MARIADB_DATABASE=mise_en_place -p 3306:3306 mariadb:11`
 2. **System service** (if installed): `sudo systemctl start mariadb`
 3. **Direct daemon** (if available): `sudo mariadbd-safe &`
 
@@ -226,7 +226,7 @@ The human can respond in any of these ways:
 
 ```
 Agent: I've hit P0 #T1 about the migration approach for the existing 
-       `misenplace` database. I'm reading `migrations/` and found  
+       `mise_en_place` database. I'm reading `migrations/` and found  
        conflicting version records. Should I:
        (A) Create a new `001_init.sql` that checks IF NOT EXISTS, or
        (B) Generate a downshift migration from the existing schema?

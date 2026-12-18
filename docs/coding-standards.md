@@ -805,15 +805,12 @@ func LoadConfig() (Config, error) {
     cfg.DBUser = getEnvDefault("MISE_DB_USER", cfg.DBUser)
     cfg.DBPass = getEnvDefault("MISE_DB_PASS", cfg.DBPass)
     cfg.DBName = getEnvDefault("MISE_DB_NAME", cfg.DBName)
-    cfg.APIToken = getRequiredEnv("MISE_API_TOKEN")
+    cfg.APIToken = getEnvDefault("MISE_API_TOKEN", "")
     cfg.LogLevel = getEnvDefault("MISE_LOG_LEVEL", cfg.LogLevel)
 
     // Validation
     if cfg.Port < 1 || cfg.Port > 65535 {
         return cfg, fmt.Errorf("config: invalid port %d", cfg.Port)
-    }
-    if cfg.APIToken == "" {
-        return cfg, fmt.Errorf("config: MISE_API_TOKEN is required")
     }
 
     return cfg, nil

@@ -354,13 +354,13 @@ For CI and agent testing, a dedicated test database must exist to prevent pollut
 
 ```sh
 # Create test database (requires shell access to MariaDB)
-mariadb -e "CREATE DATABASE IF NOT EXISTS misenplace_test;"
+mariadb -e "CREATE DATABASE IF NOT EXISTS mise_en_place_test;"
 ```
 
 The connection string for tests should point to this database:
 
 ```sh
-export DB_CONNECT="mysql://root:@localhost:3306/misenplace_test"
+export DB_CONNECT="mysql://root:@localhost:3306/mise_en_place_test"
 ```
 
 ### 4.3 Seed Data Loading
@@ -376,8 +376,8 @@ seeds/002_recipes.sql
 The Tester can load seed data via:
 
 ```sh
-mariadb misenplace_test < seeds/001_ingredients.sql
-mariadb misenplace_test < seeds/002_recipes.sql
+mariadb mise_en_place_test < seeds/001_ingredients.sql
+mariadb mise_en_place_test < seeds/002_recipes.sql
 ```
 
 ### 4.4 Test Teardown
@@ -413,7 +413,7 @@ services:
     image: mariadb:11
     environment:
       MARIADB_ROOT_PASSWORD: testpass
-      MARIADB_DATABASE: misenplace_test
+      MARIADB_DATABASE: mise_en_place_test
     ports:
       - "3307:3306"
     healthcheck:
@@ -463,8 +463,8 @@ npx vitest run 2>&1 | tee /tmp/vitest.log
 npx playwright test
 
 # Gate 7: DB seed + query verification
-mariadb misenplace_test < seeds/001_ingredients.sql
-mariadb misenplace_test -e "SELECT COUNT(*) FROM Ingredient;"
+mariadb mise_en_place_test < seeds/001_ingredients.sql
+mariadb mise_en_place_test -e "SELECT COUNT(*) FROM Ingredient;"
 ```
 
 ### 5.3 Coverage Targets
@@ -560,7 +560,7 @@ After migrations, verify the schema by querying the table list and column types:
 ```sql
 -- Check that all expected tables exist
 SELECT TABLE_NAME FROM information_schema.TABLES
-WHERE TABLE_SCHEMA = 'misenplace_test' AND TABLE_TYPE = 'BASE TABLE'
+WHERE TABLE_SCHEMA = 'mise_en_place_test' AND TABLE_TYPE = 'BASE TABLE'
 ORDER BY TABLE_NAME;
 
 -- Verify column types for key tables
@@ -596,7 +596,7 @@ All enum fields must match their documented values. Verify with:
 -- For MariaDB 11, check COLUMN_TYPE for enum definitions
 SELECT COLUMN_NAME, COLUMN_TYPE
 FROM information_schema.COLUMNS
-WHERE TABLE_SCHEMA = 'misenplace_test'
+WHERE TABLE_SCHEMA = 'mise_en_place_test'
   AND TABLE_NAME IN ('MealPlan', 'ShoppingList', 'Recipe', 'PantryStock')
   AND COLUMN_TYPE LIKE 'enum%'
 ORDER BY TABLE_NAME, COLUMN_NAME;
@@ -653,10 +653,10 @@ seeds/
 The Tester runs:
 
 ```sh
-mariadb misenplace_test -e "SET FOREIGN_KEY_CHECKS=0; TRUNCATE TABLE AuditLog, FoodLog, ShoppingListItem, ShoppingList, MealPlanItem, MealPlan, PantryStock, RecipeIngredient, RecipeStep; SET FOREIGN_KEY_CHECKS=1;"
-mariadb misenplace_test < seeds/000_ingredients.sql
-mariadb misenplace_test < seeds/001_recipes.sql
-mariadb misenplace_test < seeds/002_user_prefs.sql
+mariadb mise_en_place_test -e "SET FOREIGN_KEY_CHECKS=0; TRUNCATE TABLE AuditLog, FoodLog, ShoppingListItem, ShoppingList, MealPlanItem, MealPlan, PantryStock, RecipeIngredient, RecipeStep; SET FOREIGN_KEY_CHECKS=1;"
+mariadb mise_en_place_test < seeds/000_ingredients.sql
+mariadb mise_en_place_test < seeds/001_recipes.sql
+mariadb mise_en_place_test < seeds/002_user_prefs.sql
 ```
 
 ### 8.2 Test Fixture Generation
@@ -767,10 +767,10 @@ The Tester's canonical command sequence for a full quality-gate run:
 git checkout agent
 
 # 1. Ensure DB_CONNECT env var
-export DB_CONNECT="mysql://root:@localhost:3306/misenplace_test"
+export DB_CONNECT="mysql://root:@localhost:3306/mise_en_place_test"
 
 # 2. Verify MariaDB is reachable
-mariadb misenplace_test -e "SELECT 1" || echo "DB not reachable"
+mariadb mise_en_place_test -e "SELECT 1" || echo "DB not reachable"
 
 # 3. Gate: go vet
 go vet ./internal/...
@@ -788,15 +788,15 @@ go test -race -count=1 -coverprofile=coverage.out ./internal/... -v 2>&1 | tee /
 npx vitest run 2>&1 | tee /tmp/vitest.log
 
 # 8. DB seed
-mariadb misenplace_test < seeds/000_ingredients.sql
-mariadb misenplace_test < seeds/001_recipes.sql
-mariadb misenplace_test < seeds/002_user_prefs.sql
+mariadb mise_en_place_test < seeds/000_ingredients.sql
+mariadb mise_en_place_test < seeds/001_recipes.sql
+mariadb mise_en_place_test < seeds/002_user_prefs.sql
 
 # 9. Schema integrity check
-mariadb misenplace_test -e "SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'misenplace_test' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME;"
+mariadb mise_en_place_test -e "SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'mise_en_place_test' AND TABLE_TYPE = 'BASE TABLE' ORDER BY TABLE_NAME;"
 
 # 10. FK integrity check
-mariadb misenplace_test -e "SELECT COUNT(*) as orphan_count FROM MealPlanItem m LEFT JOIN MealPlan mp ON mp.id = m.meal_plan_id WHERE mp.id IS NULL;"
+mariadb mise_en_place_test -e "SELECT COUNT(*) as orphan_count FROM MealPlanItem m LEFT JOIN MealPlan mp ON mp.id = m.meal_plan_id WHERE mp.id IS NULL;"
 ```
 
 ## Appendix B: Cross-References

@@ -35,7 +35,7 @@
 **Commands:**
 - `git checkout agent` → switched to `agent` branch
 - `git add docs/testing-process.md && git commit -m "docs: add testing-process.md"` → 1247a7a (ok)
-**Outcome:** Testing process document complete. Covers all 10 specified sections: Go backend testing conventions (table-driven tests, domain layer testing, HTTP handler layer testing, test execution commands), API endpoint testing (auth-required vs LAN-trust, full test matrix for all 6 endpoint groups — recipes, stock, plans, shopping lists, nutrition, audit log), SvelteKit frontend testing (Vitest unit/component, Playwright E2E, component test matrix), MariaDB test environment setup (DB_CONNECT env var, test DB isolation `misenplace_test`, seed data loading, teardown, Docker Compose for CI), CI-like quality gates (7-gate sequence, exact commands, coverage targets per phase), verification checklist (8 categories with checkboxes), database verification procedures (schema, FK integrity, enum validation, index verification, post-operation data integrity), test data management (seed files, fixture generation, test helpers), agent-specific responsibilities (Developer/Tester/Reviewer/Planner boundaries), and phase-by-phase coverage targets (P2: 9 features with Go/API/E2E/DB columns; P3: cut-set solver ≥12 tests; P4+: API contract testing).
+**Outcome:** Testing process document complete. Covers all 10 specified sections: Go backend testing conventions (table-driven tests, domain layer testing, HTTP handler layer testing, test execution commands), API endpoint testing (auth-required vs LAN-trust, full test matrix for all 6 endpoint groups — recipes, stock, plans, shopping lists, nutrition, audit log), SvelteKit frontend testing (Vitest unit/component, Playwright E2E, component test matrix), MariaDB test environment setup (DB_CONNECT env var, test DB isolation `mise_en_place_test`, seed data loading, teardown, Docker Compose for CI), CI-like quality gates (7-gate sequence, exact commands, coverage targets per phase), verification checklist (8 categories with checkboxes), database verification procedures (schema, FK integrity, enum validation, index verification, post-operation data integrity), test data management (seed files, fixture generation, test helpers), agent-specific responsibilities (Developer/Tester/Reviewer/Planner boundaries), and phase-by-phase coverage targets (P2: 9 features with Go/API/E2E/DB columns; P3: cut-set solver ≥12 tests; P4+: API contract testing).
 **Gaps:** None.
 
 ## 2026-12-17 20:45 - Orchestrator - Complete AGENTS.md with P1 workflow and tool capabilities
@@ -52,13 +52,13 @@
 ## 2026-12-17 20:50 - Orchestrator - .env and .gitignore setup
 **Task:** Create .env with MariaDB connection details, update .gitignore to protect credentials and exclude build artifacts.
 **Files created/changed:**
-- `.env` — DB_HOST=192.168.0.50, DB_PORT=3306, DB_USER=backend, DB_PASS=<redacted>, DB_CONNECT DSN set to `misenplace` database
+- `.env` — DB_HOST=192.168.0.50, DB_PORT=3306, DB_USER=backend, DB_PASS=<redacted>, DB_CONNECT DSN set to `mise_en_place` database
 - `.gitignore` — excluded .env, .env.local, node_modules/, vendor/, .tool-check/, Go build artifacts, IDE files, OS junk
 **Commands:**
 - `git add .gitignore && git commit` → `f7ff935` (ok)
 - `.env` is correctly ignored by git (not staged, not tracked)
-**Outcome:** Credentials protected in .env (gitignored). DB_CONNECT DSN points to `misenplace` on 192.168.0.50:3306.
-**Gaps:** MariaDB user `backend` with DB `misenplace` must exist on the host server (192.168.0.50). Need to verify connectivity with `mysql` client before P2 can proceed.
+**Outcome:** Credentials protected in .env (gitignored). DB_CONNECT DSN points to `mise_en_place` on 192.168.0.50:3306.
+**Gaps:** MariaDB user `backend` with DB `mise_en_place` must exist on the host server (192.168.0.50). Need to verify connectivity with `mysql` client before P2 can proceed.
 
 ## 2026-12-17 20:55 - Orchestrator - Human-Agent Communication system
 **Task:** Create bidirectional TODO system so agents can raise issues during autonomous execution without blocking the entire pipeline. Human reviews and answers in conversation or directly in file.

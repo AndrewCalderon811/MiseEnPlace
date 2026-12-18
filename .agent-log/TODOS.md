@@ -36,7 +36,7 @@ _No pending items._
 <!--
 Example for reference only:
 
-- [ ] #T1 **DB migration approach** — Goose needs to create the initial migration for the user's existing `misenplace` DB
+- [ ] #T1 **DB migration approach** — Goose needs to create the initial migration for the user's existing `mise_en_place` DB
   - **Asked by:** Developer — 2026-12-17
   - **Priority:** P1
   - **Blocking task:** P2 scaffolding — setting up schema

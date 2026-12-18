@@ -1,6 +1,6 @@
 # Architecture — Mise En Place
 
-> **Scope:** High-level system architecture. Concepts only — no framework or language commitments (per P1, P1 has not been executed yet).
+> **Scope:** High-level system architecture. Concepts only — no framework or language commitments (per P1 complete).
 
 ---
 
