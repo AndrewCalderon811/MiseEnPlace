@@ -36,7 +36,18 @@ SET name = ?,
     status = ?
 WHERE id = ?;
 
--- delete_meal_plan_main deletes a meal plan by ID.
+-- delete_meal_plan removes all meal plan items for a given plan ID.
 -- name: DeleteMealPlan :exec
+DELETE FROM meal_plan_item
+WHERE meal_plan_id = ?;
+
+-- delete_meal_plan_main deletes a meal plan by ID.
+-- name: DeleteMealPlanMain :exec
 DELETE FROM meal_plan
+WHERE id = ?;
+
+-- created_meal_plan returns the meal plan just inserted.
+-- name: GetCreatedMealPlan :one
+SELECT id, name, status, created_at, updated_at
+FROM meal_plan
 WHERE id = ?;

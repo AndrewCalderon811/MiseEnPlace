@@ -31,7 +31,7 @@ DELETE FROM nutrition_preset
 WHERE id = ?
 `
 
-// delete_nutrition_preset removes a preset.
+// delete_nutrition_preset removes a preset by ID.
 func (q *Queries) DeleteNutritionPreset(ctx context.Context, id uint32) error {
 	_, err := q.db.ExecContext(ctx, deleteNutritionPreset, id)
 	return err
@@ -64,7 +64,7 @@ WHERE id = ?
 LIMIT 1
 `
 
-// get_nutrition_preset returns a preset by ID.
+// get_nutrition_preset returns a nutrition preset by ID.
 func (q *Queries) GetNutritionPreset(ctx context.Context, id uint32) (NutritionPreset, error) {
 	row := q.db.QueryRowContext(ctx, getNutritionPreset, id)
 	var i NutritionPreset
@@ -105,7 +105,7 @@ FROM nutrition_preset
 ORDER BY id
 `
 
-// list_nutrition_presets returns all presets.
+// list_nutrition_presets returns all nutrition presets.
 func (q *Queries) ListNutritionPresets(ctx context.Context) ([]NutritionPreset, error) {
 	rows, err := q.db.QueryContext(ctx, listNutritionPresets)
 	if err != nil {
@@ -148,7 +148,7 @@ type UpdateNutritionPresetParams struct {
 	ID             uint32          `json:"id"`
 }
 
-// update_nutrition_preset updates a preset.
+// update_nutrition_preset updates an existing preset.
 func (q *Queries) UpdateNutritionPreset(ctx context.Context, arg UpdateNutritionPresetParams) error {
 	_, err := q.db.ExecContext(ctx, updateNutritionPreset, arg.PreferredType, arg.DailyMacroGoal, arg.ID)
 	return err

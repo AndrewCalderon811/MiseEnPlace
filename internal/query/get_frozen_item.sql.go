@@ -43,27 +43,6 @@ func (q *Queries) DeleteFrozenItem(ctx context.Context, id uint32) error {
 	return err
 }
 
-const getCreatedFrozenItem = `-- name: GetCreatedFrozenItem :one
-SELECT id, recipe_id, portions, location, location_detail, created_at
-FROM frozen_item
-WHERE id = ?
-`
-
-// created_frozen_item returns the frozen item just inserted.
-func (q *Queries) GetCreatedFrozenItem(ctx context.Context, id uint32) (FrozenItem, error) {
-	row := q.db.QueryRowContext(ctx, getCreatedFrozenItem, id)
-	var i FrozenItem
-	err := row.Scan(
-		&i.ID,
-		&i.RecipeID,
-		&i.Portions,
-		&i.Location,
-		&i.LocationDetail,
-		&i.CreatedAt,
-	)
-	return i, err
-}
-
 const getFrozenItem = `-- name: GetFrozenItem :one
 SELECT id, recipe_id, portions, location, location_detail, created_at
 FROM frozen_item

@@ -51,5 +51,5 @@ Example for reference only:
   - **Blocking task:** P2 scaffolding — first DB connect test before migrations
   - **Context:** TCP port 3306 is OPEN (server reachable). Go driver `go-sql-driver/mysql` defaults to TLS with `skip_verify`, but unverified. The CLI client can't negotiate TLS with this MariaDB 11.x server.
   - **Action:** During P2 scaffolding, the Developer must do a `go run` connection test with `tls=skip_verify` DSN. If it fails, escalate as P0.
-  - **Answer:** N/A — resolve during P2 scaffolding via Go driver test.
+  - **Answer:** I disabled ssl requirement on the db, should be good to go 
   - **Status:** waiting

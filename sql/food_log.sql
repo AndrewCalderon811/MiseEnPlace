@@ -39,3 +39,10 @@ WHERE id = ?;
 -- name: DeleteFoodLog :exec
 DELETE FROM food_log
 WHERE id = ?;
+
+-- created_food_log returns the food log entry just inserted.
+-- name: GetCreatedFoodLog :one
+SELECT id, meal_plan_item_id, recipe_id, consumption_date,
+       portions, macros_consumed, notes, created_at, updated_at
+FROM food_log
+WHERE id = ?;

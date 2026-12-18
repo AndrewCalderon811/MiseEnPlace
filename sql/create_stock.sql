@@ -40,3 +40,10 @@ WHERE id = ?;
 -- name: DeleteStock :exec
 DELETE FROM pantry_stock
 WHERE id = ?;
+
+-- created_stock returns the pantry stock entry just inserted.
+-- name: GetCreatedStock :one
+SELECT id, ingredient_id, amount, unit, location,
+       location_detail, created_at, updated_at
+FROM pantry_stock
+WHERE id = ?;

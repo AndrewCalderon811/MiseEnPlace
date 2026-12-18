@@ -171,6 +171,43 @@ func (q *Queries) GetShoppingListItems(ctx context.Context, shoppingListID uint3
 	return items, nil
 }
 
+const listShoppingLists = `-- name: ListShoppingLists :many
+SELECT id, meal_plan_id, status, created_at, completed_at, updated_at
+FROM shopping_list
+ORDER BY id
+`
+
+// list_shopping_lists returns all shopping lists.
+func (q *Queries) ListShoppingLists(ctx context.Context) ([]ShoppingList, error) {
+	rows, err := q.db.QueryContext(ctx, listShoppingLists)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ShoppingList
+	for rows.Next() {
+		var i ShoppingList
+		if err := rows.Scan(
+			&i.ID,
+			&i.MealPlanID,
+			&i.Status,
+			&i.CreatedAt,
+			&i.CompletedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const updateShoppingList = `-- name: UpdateShoppingList :exec
 UPDATE shopping_list
 SET status = ?,

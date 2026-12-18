@@ -45,3 +45,11 @@ WHERE id = ?;
 -- name: DeleteRecipe :exec
 DELETE FROM recipe
 WHERE id = ?;
+
+-- created_recipe returns the recipe just inserted.
+-- name: GetCreatedRecipe :one
+SELECT id, title, short_description, region,
+       flavor_profiles, macros_per_portion, base_serving_count,
+       created_at, updated_at
+FROM recipe
+WHERE id = ?;

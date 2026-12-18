@@ -13,7 +13,7 @@ import (
 
 const createRecipe = `-- name: CreateRecipe :exec
 INSERT INTO recipe (title, short_description, region,
-                    base_serving_count, macros_per_portion)
+                     base_serving_count, macros_per_portion)
 VALUES (?, ?, ?, ?, ?)
 `
 
@@ -83,7 +83,7 @@ WHERE id = ?
 LIMIT 1
 `
 
-// recipe_after_update returns the recipe after update.
+// get_recipe_after_update returns the recipe after update.
 func (q *Queries) GetRecipeAfterUpdate(ctx context.Context, id uint32) (Recipe, error) {
 	row := q.db.QueryRowContext(ctx, getRecipeAfterUpdate, id)
 	var i Recipe

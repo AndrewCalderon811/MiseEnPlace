@@ -56,3 +56,8 @@ ORDER BY id;
 -- name: DeleteShoppingListItems :exec
 DELETE FROM shopping_list_item
 WHERE shopping_list_id = ?;
+
+-- delete_shopping_list removes a shopping list by ID.
+-- name: DeleteShoppingList :exec
+DELETE FROM shopping_list
+WHERE id = ?;

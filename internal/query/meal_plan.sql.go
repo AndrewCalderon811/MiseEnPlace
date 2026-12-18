@@ -47,7 +47,7 @@ DELETE FROM meal_plan_item
 WHERE meal_plan_id = ?
 `
 
-// delete_meal_plan_items deletes all items for a meal plan.
+// delete_meal_plan removes all meal plan items for a given plan ID.
 func (q *Queries) DeleteMealPlan(ctx context.Context, mealPlanID uint32) error {
 	_, err := q.db.ExecContext(ctx, deleteMealPlan, mealPlanID)
 	return err
@@ -58,7 +58,7 @@ DELETE FROM meal_plan
 WHERE id = ?
 `
 
-// delete_meal_plan deletes a meal plan.
+// delete_meal_plan_main deletes a meal plan by ID.
 func (q *Queries) DeleteMealPlanMain(ctx context.Context, id uint32) error {
 	_, err := q.db.ExecContext(ctx, deleteMealPlanMain, id)
 	return err
@@ -78,28 +78,6 @@ func (q *Queries) GetCreatedMealPlan(ctx context.Context, id uint32) (MealPlan, 
 		&i.ID,
 		&i.Name,
 		&i.Status,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-	)
-	return i, err
-}
-
-const getCreatedMealPlanItem = `-- name: GetCreatedMealPlanItem :one
-SELECT id, meal_plan_id, recipe_id, requested_portions,
-       created_at, updated_at
-FROM meal_plan_item
-WHERE id = ?
-`
-
-// created_meal_plan_item returns the item just inserted.
-func (q *Queries) GetCreatedMealPlanItem(ctx context.Context, id uint32) (MealPlanItem, error) {
-	row := q.db.QueryRowContext(ctx, getCreatedMealPlanItem, id)
-	var i MealPlanItem
-	err := row.Scan(
-		&i.ID,
-		&i.MealPlanID,
-		&i.RecipeID,
-		&i.RequestedPortions,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -149,14 +127,13 @@ func (q *Queries) GetMealPlanAfterUpdate(ctx context.Context, id uint32) (MealPl
 }
 
 const getMealPlanItems = `-- name: GetMealPlanItems :many
-SELECT id, meal_plan_id, recipe_id, requested_portions,
-       created_at, updated_at
+SELECT id, meal_plan_id, recipe_id, requested_portions, created_at, updated_at
 FROM meal_plan_item
 WHERE meal_plan_id = ?
 ORDER BY id
 `
 
-// get_meal_plan_items returns all items for a meal plan.
+// meal_plan_items returns all items for a meal plan.
 func (q *Queries) GetMealPlanItems(ctx context.Context, mealPlanID uint32) ([]MealPlanItem, error) {
 	rows, err := q.db.QueryContext(ctx, getMealPlanItems, mealPlanID)
 	if err != nil {
@@ -200,7 +177,7 @@ type UpdateMealPlanParams struct {
 	ID     uint32         `json:"id"`
 }
 
-// update_meal_plan updates a meal plan.
+// update_meal_plan updates an existing meal plan.
 func (q *Queries) UpdateMealPlan(ctx context.Context, arg UpdateMealPlanParams) error {
 	_, err := q.db.ExecContext(ctx, updateMealPlan, arg.Name, arg.Status, arg.ID)
 	return err

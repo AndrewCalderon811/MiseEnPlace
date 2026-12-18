@@ -41,3 +41,10 @@ WHERE id = ?;
 -- name: DeleteIngredient :exec
 DELETE FROM ingredient
 WHERE id = ?;
+
+-- created_ingredient returns the ingredient just inserted.
+-- name: GetCreatedIngredient :one
+SELECT id, canonical_name, category, aliases, substitutions,
+       unit_class, created_at, updated_at
+FROM ingredient
+WHERE id = ?;

@@ -34,3 +34,9 @@ WHERE id = ?;
 -- name: DeleteNutritionPreset :exec
 DELETE FROM nutrition_preset
 WHERE id = ?;
+
+-- created_nutrition_preset returns the preset just inserted.
+-- name: GetCreatedNutritionPreset :one
+SELECT id, preferred_type, daily_macro_goal, created_at, updated_at
+FROM nutrition_preset
+WHERE id = ?;
