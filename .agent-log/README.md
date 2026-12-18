@@ -118,4 +118,4 @@
 - `sqlc_schema/combined.sql` duplicates the migration schema in postgres syntax
 - The sqlc codegen engine (postgresql) differs from the runtime database engine (MariaDB/mysql); runtime handlers will use the mysql driver.
 
-**Commit:** `c959791` (agent branch)
+**Commit:** `2050d30` (agent branch)
