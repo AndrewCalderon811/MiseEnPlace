@@ -191,6 +191,52 @@ Every subagent appends a summary to [`.agent-log/README.md`](.agent-log/README.m
 - Append only — never overwrite or delete previous entries.
 - Include git commit hash if work was committed.
 - Record all commands executed and their actual outcomes (ok/fail).
+---
+
+## Human-Agent Communication
+
+When an agent needs a human decision during autonomous execution, it appends an entry to [`.agent-log/TODOS.md`](.agent-log/TODOS.md) with the priority level, context, and description of what's needed. The orchestrator then **halts the pipeline and notifies the user** if the item is P0 or P1. P2/P3 items are recorded and the agent continues.
+
+### How it works
+
+1. Agent encounters a situation requiring human judgment → opens/corresponds to a TODO item
+2. If P0/P1: the orchestrator pauses work, reads the TODO, and **immediately** notifies the user in conversation with all context
+3. If P2/P3: the agent logs the item, continues execution, and revisits the TODO when it naturally comes up in phase progression
+4. Human answers either by checking off the item in the conversation or writing inline
+5. The orchestrator reads `.agent-log/TODOS.md` at the start of each major task to check for pending human input
+6. When the human resolves something, the orchestrator marks it done and proceeds
+
+### Priority guide
+
+| Priority | Meaning | Agent behavior |
+|---|---|---|
+| **P0** | Blocks all progress, potential data loss or schema conflict | **Stop immediately**, notify human |
+| **P1** | Should be resolved soon (e.g., design decision needed) | Note it, try workaround, stop if stuck |
+| **P2** | Nice-to-have, not blocking | Continue, revisit later |
+| **P3** | Future consideration | Log, defer |
+
+### Response
+
+The human can respond in any of these ways:
+- Reply inline in the conversation — the orchestrator captures the answer and marks the TODO completed
+- Update `.agent-log/TODOS.md` directly — write the answer in the `Answer:` field and check off the box
+- Use a different communication channel (not yet configured) — note here but confirm later
+
+### Example flow
+
+```
+Agent: I've hit P0 #T1 about the migration approach for the existing 
+       `misenplace` database. I'm reading `migrations/` and found  
+       conflicting version records. Should I:
+       (A) Create a new `001_init.sql` that checks IF NOT EXISTS, or
+       (B) Generate a downshift migration from the existing schema?
+
+Human: Go with (A) — fresh start, IF NOT EXISTS on all tables.
+
+Agent: Understood. Updated migration to use IF NOT EXISTS for all 
+       7 tables. Marking #T1 as done. Resuming P2 scaffolding.
+```
+
 
 ---
 
